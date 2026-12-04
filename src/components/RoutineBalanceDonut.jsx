@@ -217,7 +217,7 @@ export default function RoutineBalanceDonut({ workout }) {
           </svg>
 
           {/* Center Hole Info */}
-          <div 
+          <div
             style={{
               position: 'absolute',
               inset: 0,
@@ -235,22 +235,22 @@ export default function RoutineBalanceDonut({ workout }) {
                 <span style={{ fontSize: '11px', color: activeFocus.color, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                   {activeFocus.muscle}
                 </span>
-                <span style={{ fontSize: '28px', fontWeight: 800, color: '#0f172a', lineHeight: 1.1 }}>
+                <span style={{ fontSize: '28px', fontWeight: 800, color: 'var(--app-text, #0f172a)', lineHeight: 1.1 }}>
                   {activeFocus.count}
                 </span>
-                <span style={{ fontSize: '11px', color: activeFocus.isUnderTrained ? '#e11d48' : '#64748b', fontWeight: activeFocus.isUnderTrained ? 600 : 400 }}>
+                <span style={{ fontSize: '11px', color: activeFocus.isUnderTrained ? '#e11d48' : 'var(--app-text-muted, #64748b)', fontWeight: activeFocus.isUnderTrained ? 600 : 400 }}>
                   {activeFocus.isUnderTrained ? 'Low volume' : `${Math.round(activeFocus.percentage)}% of routine`}
                 </span>
               </>
             ) : (
               <>
-                <span style={{ fontSize: '10px', color: '#64748b', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                <span style={{ fontSize: '10px', color: 'var(--app-text-muted, #64748b)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
                   TOTAL
                 </span>
-                <span style={{ fontSize: '30px', fontWeight: 800, color: '#0f172a', lineHeight: 1.1 }}>
+                <span style={{ fontSize: '30px', fontWeight: 800, color: 'var(--app-text, #0f172a)', lineHeight: 1.1 }}>
                   {totalSets}
                 </span>
-                <span style={{ fontSize: '11px', color: '#64748b' }}>
+                <span style={{ fontSize: '11px', color: 'var(--app-text-muted, #64748b)' }}>
                   planned sets
                 </span>
               </>

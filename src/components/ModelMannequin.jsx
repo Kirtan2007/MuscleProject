@@ -40,12 +40,10 @@ function SensorNode({ beacon, status, onHover, isHovered, onSelect }) {
   const [isRippling, setIsRippling] = useState(false)
 
   useFrame((_, delta) => {
-    // Normal ambient rotation
     if (ringRef.current) {
       ringRef.current.rotation.z += delta * (isHovered ? 2.5 : 0.8)
     }
 
-    // Expanding sonar ripple animation on click
     if (isRippling && rippleRef.current) {
       rippleRef.current.scale.x += delta * 7.5
       rippleRef.current.scale.y += delta * 7.5
@@ -88,7 +86,6 @@ function SensorNode({ beacon, status, onHover, isHovered, onSelect }) {
         />
       </mesh>
 
-      {/* Orbiting Ambient Ring */}
       <mesh ref={ringRef}>
         <ringGeometry args={[0.014, 0.019, 24]} />
         <meshBasicMaterial
@@ -99,7 +96,6 @@ function SensorNode({ beacon, status, onHover, isHovered, onSelect }) {
         />
       </mesh>
 
-      {/* Sonar Pulse Ring (Triggers only when clicked) */}
       {isRippling && (
         <mesh ref={rippleRef}>
           <ringGeometry args={[0.018, 0.024, 24]} />
@@ -112,7 +108,6 @@ function SensorNode({ beacon, status, onHover, isHovered, onSelect }) {
         </mesh>
       )}
 
-      {/* Tooltip Card */}
       {isHovered && (
         <Html distanceFactor={2.0} position={[0.05, 0.02, 0]} style={{ pointerEvents: 'auto' }}>
           <div
@@ -146,7 +141,13 @@ function SensorNode({ beacon, status, onHover, isHovered, onSelect }) {
   )
 }
 
-export default function ModelMannequin({ recoveryStatus, hoveredMuscle, onHoverMuscle, onSelectMuscle }) {
+export default function ModelMannequin({ 
+  recoveryStatus = {}, 
+  hoveredMuscle, 
+  onHoverMuscle, 
+  onSelectMuscle, 
+  showcaseMode = false 
+}) {
   const { scene } = useGLTF('/models/mannequin.glb')
   const groupRef = useRef()
   const [isFrontFacing, setIsFrontFacing] = useState(true)
@@ -180,7 +181,8 @@ export default function ModelMannequin({ recoveryStatus, hoveredMuscle, onHoverM
         />
       </Center>
 
-      {visibleBeacons.map((b) => (
+      {/* Render beacons only when not in showcase mode */}
+      {!showcaseMode && visibleBeacons.map((b) => (
         <SensorNode
           key={b.key}
           beacon={b}

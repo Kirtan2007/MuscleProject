@@ -10,6 +10,7 @@ import { AuthModal } from './components/AuthModal'
 import Analytics from './components/Analytics'
 import { mapBeaconToGraphMuscle } from './data/muscleMapping'
 import SplitsSection from './components/SplitsSection'
+import LandingPage from './components/LandingPage'
 import { 
   fetchUserRoutines, 
   saveUserRoutineDay, 
@@ -27,10 +28,28 @@ function App() {
   const [routineSnapshot, setRoutineSnapshot] = useState(null)
   const { user, signOut } = useAuth()
   const [authModalOpen, setAuthModalOpen] = useState(false)
+  const [authInitialRegister, setAuthInitialRegister] = useState(false)
   const [isInitialLoad, setIsInitialLoad] = useState(true)
   const [targetAnalyticsMuscle, setTargetAnalyticsMuscle] = useState('All')
   const [fromModelDrilldown, setFromModelDrilldown] = useState(false)
   const [selectedSubGroup, setSelectedSubGroup] = useState('All')
+
+  const [theme, setTheme] = useState(() => {
+    return localStorage.getItem('muscleproject_theme') || 'light'
+  })
+
+  const toggleTheme = () => {
+    setTheme((prev) => {
+      const nextTheme = prev === 'light' ? 'dark' : 'light'
+      localStorage.setItem('muscleproject_theme', nextTheme)
+      return nextTheme
+    })
+  }
+
+  const handleOpenAuth = (isRegister = false) => {
+    setAuthInitialRegister(isRegister)
+    setAuthModalOpen(true)
+  }
 
   const reorderDayExercises = (day, reorderedExercises) => {
     setWorkout((prevWorkout) => ({
@@ -40,36 +59,35 @@ function App() {
   }
 
   const handleBackToModel = () => {
-  setActiveSection(null)
-  setFromModelDrilldown(false)
+    setActiveSection(null)
+    setFromModelDrilldown(false)
   }
 
   const handleMuscleSelectFromModel = (beaconId) => {
-  const graphMuscle = mapBeaconToGraphMuscle(beaconId)
-  setTargetAnalyticsMuscle(graphMuscle)
-  setFromModelDrilldown(true) // Marks this visit as initiated by the 3D model
-  setActiveSection('analytics')
+    const graphMuscle = mapBeaconToGraphMuscle(beaconId)
+    setTargetAnalyticsMuscle(graphMuscle)
+    setFromModelDrilldown(true)
+    setActiveSection('analytics')
   }
 
   const handleSignOut = async () => {
-  await signOut()
-  setWorkout(defaultWorkout)
-  setWorkoutHistory([])
-  setDayNames(defaultDayNames)
-  localStorage.removeItem('muscleproject_workout')
-  localStorage.removeItem('muscleproject_history')
-  localStorage.removeItem('muscleproject_day_names')
-  setActiveSection(null)
-  setActiveWorkout(null)
+    await signOut()
+    setWorkout(defaultWorkout)
+    setWorkoutHistory([])
+    setDayNames(defaultDayNames)
+    localStorage.removeItem('muscleproject_workout')
+    localStorage.removeItem('muscleproject_history')
+    localStorage.removeItem('muscleproject_day_names')
+    setActiveSection(null)
+    setActiveWorkout(null)
   }
 
   const handleNavClick = (section) => {
-  setActiveSection((prev) => (prev === section ? null : section))
-  setRoutineAddMode(false)
-  setFromModelDrilldown(false) // Direct click resets the drilldown origin
+    setActiveSection((prev) => (prev === section ? null : section))
+    setRoutineAddMode(false)
+    setFromModelDrilldown(false)
   }
 
-  // Load workout history from localStorage as default
   const [workoutHistory, setWorkoutHistory] = useState(() => {
     try {
       const saved = localStorage.getItem('muscleproject_history')
@@ -80,7 +98,6 @@ function App() {
     return []
   })
 
-  // Save workout history to localStorage
   useEffect(() => {
     try {
       localStorage.setItem('muscleproject_history', JSON.stringify(workoutHistory))
@@ -89,7 +106,6 @@ function App() {
     }
   }, [workoutHistory])
 
-  // Delete session handler for WorkoutHistory component
   const handleDeleteHistorySession = async (sessionId) => {
     const confirmed = window.confirm('Are you sure you want to delete this workout record?')
     if (!confirmed) return
@@ -107,7 +123,6 @@ function App() {
     }
   }
 
-  // Default empty workout template
   const defaultWorkout = {
     1: [],
     2: [],
@@ -118,7 +133,6 @@ function App() {
     7: []
   }
 
-  // 1. Initialize state from localStorage (or fallback to default)
   const [workout, setWorkout] = useState(() => {
     try {
       const saved = localStorage.getItem('muscleproject_workout')
@@ -131,7 +145,6 @@ function App() {
     return defaultWorkout
   })
 
-  // 2. Automatically save workout to localStorage AND Supabase whenever it changes
   useEffect(() => {
     try {
       localStorage.setItem('muscleproject_workout', JSON.stringify(workout))
@@ -139,7 +152,6 @@ function App() {
       console.error('Failed to save workout to localStorage:', error)
     }
 
-    // Only upload to cloud if user is logged in AND we are not in the middle of initial loading
     if (user?.id && !isInitialLoad) {
       Object.entries(workout).forEach(([dayId, exercises]) => {
         saveUserRoutineDay(user.id, dayId, exercises)
@@ -147,36 +159,30 @@ function App() {
     }
   }, [workout, user?.id, isInitialLoad])
 
-// --- CLOUD HYDRATION ON AUTH STATE CHANGE ---
-useEffect(() => {
-  const hydrateUserData = async () => {
-    if (user?.id) {
-      // 1. Fetch User's routines from cloud
-      const cloudRoutines = await fetchUserRoutines(user.id)
-      if (cloudRoutines && Object.keys(cloudRoutines).length > 0) {
-        setWorkout(cloudRoutines)
+  useEffect(() => {
+    const hydrateUserData = async () => {
+      if (user?.id) {
+        const cloudRoutines = await fetchUserRoutines(user.id)
+        if (cloudRoutines && Object.keys(cloudRoutines).length > 0) {
+          setWorkout(cloudRoutines)
+        } else {
+          setWorkout(defaultWorkout)
+        }
+
+        const cloudHistory = await fetchUserHistory(user.id)
+        setWorkoutHistory(cloudHistory || [])
       } else {
-        // New account with no routines saved yet: start empty
         setWorkout(defaultWorkout)
+        setWorkoutHistory([])
+        localStorage.removeItem('muscleproject_workout')
+        localStorage.removeItem('muscleproject_history')
       }
-
-      // 2. Fetch User's workout history from cloud
-      const cloudHistory = await fetchUserHistory(user.id)
-      setWorkoutHistory(cloudHistory || [])
-    } else {
-      // Logged out / Guest: reset everything back to clean defaults
-      setWorkout(defaultWorkout)
-      setWorkoutHistory([])
-      localStorage.removeItem('muscleproject_workout')
-      localStorage.removeItem('muscleproject_history')
     }
-  }
 
-  hydrateUserData()
-  setIsInitialLoad(false)
-}, [user?.id])
+    hydrateUserData()
+    setIsInitialLoad(false)
+  }, [user?.id])
 
-  // Default day labels
   const defaultDayNames = {
     1: 'Day 1',
     2: 'Day 2',
@@ -187,7 +193,6 @@ useEffect(() => {
     7: 'Day 7'
   }
 
-  // Load custom day names from localStorage
   const [dayNames, setDayNames] = useState(() => {
     try {
       const saved = localStorage.getItem('muscleproject_day_names')
@@ -198,7 +203,6 @@ useEffect(() => {
     return defaultDayNames
   })
 
-  // Save day names to localStorage
   useEffect(() => {
     try {
       localStorage.setItem('muscleproject_day_names', JSON.stringify(dayNames))
@@ -207,7 +211,6 @@ useEffect(() => {
     }
   }, [dayNames])
 
-  // Update a day name
   const updateDayName = (day, newName) => {
     setDayNames((prev) => ({
       ...prev,
@@ -324,7 +327,6 @@ useEffect(() => {
   const copyDayRoutine = (fromDay, toDay) => {
     setWorkout((previousWorkout) => {
       const clonedExercises = JSON.parse(JSON.stringify(previousWorkout[fromDay]))
-
       return {
         ...previousWorkout,
         [toDay]: clonedExercises
@@ -335,13 +337,11 @@ useEffect(() => {
   const removeExercise = (exerciseId) => {
     setWorkout((previousWorkout) => {
       const updatedWorkout = {}
-
       Object.keys(previousWorkout).forEach((day) => {
         updatedWorkout[day] = previousWorkout[day].filter(
           (exercise) => exercise.id !== exerciseId
         )
       })
-
       return updatedWorkout
     })
   }
@@ -428,12 +428,10 @@ useEffect(() => {
     const musclesSet = new Set()
 
     completedSession.exercises.forEach((ex) => {
-      // Check if this exercise had at least one completed set
       const hasCompletedAtLeastOneSet = ex.sets?.some(
         (set) => set.completed && Number(set.reps) > 0
       )
 
-      // Only mark the muscle as worked if at least one set was actually finished
       if (hasCompletedAtLeastOneSet && ex.muscle) {
         musclesSet.add(ex.muscle.toLowerCase())
       }
@@ -461,7 +459,6 @@ useEffect(() => {
       exercises: completedSession.exercises
     }
 
-    // ... rest of your save logic (Supabase / local state) remains untouched ...
     if (user?.id) {
       const savedRecord = await logCompletedWorkout(user.id, sessionPayload)
       if (savedRecord) {
@@ -500,73 +497,105 @@ useEffect(() => {
     )
   }
 
-  return (
-    <div className="app">
-      <h1 
-        className="title" 
-        onClick={() => {
-          setActiveSection(null)
-          setRoutineAddMode(false)
-        }}
-        style={{ cursor: 'pointer', userSelect: 'none' }}
-        title="Back to Dashboard"
-      >
-        MuscleProject
-      </h1>
-      <p className="subtitle">Your personal workout tracker</p>
+    if (!user) {
+      return (
+        <>
+          <LandingPage onOpenAuth={handleOpenAuth} />
+          <AuthModal
+            isOpen={authModalOpen}
+            onClose={() => setAuthModalOpen(false)}
+            initialRegister={authInitialRegister}
+          />
+        </>
+      )
+    }
 
-      {/* Top Navigation */}
-      <div className="section-navigation">
-        <button
-          className={activeSection === 'selector' ? 'active-section' : ''}
-          onClick={() => handleNavClick('selector')}
-        >
-          Exercise Selector
-        </button>
+return (
+  <div className="app" data-theme={theme}>
+      <div className="app-topbar">
+        <div className="app-brand-group">
+          <h1
+            className="title"
+            onClick={() => {
+              setActiveSection(null)
+              setRoutineAddMode(false)
+            }}
+            style={{ cursor: 'pointer', userSelect: 'none' }}
+            title="Back to Dashboard"
+          >
+            MuscleProject
+          </h1>
+          <p className="subtitle">Your personal workout tracker</p>
+        </div>
 
-        <button
-          className={activeSection === 'routine' ? 'active-section' : ''}
-          onClick={() => handleNavClick('routine')}
-        >
-          Routine
-        </button>
-
-        <button
-          className={activeSection === 'history' ? 'active-section' : ''}
-          onClick={() => handleNavClick('history')}
-        >
-          History
-        </button>
-
-        <button
-          className={activeSection === 'analytics' ? 'active-section' : ''}
-          onClick={() => handleNavClick('analytics')}
-        >
-          Analytics
-        </button>
-        <button
-          className={activeSection === 'splits' ? 'active-section' : ''}
-          onClick={() => handleNavClick('splits')}
-        >
-          Splits
-        </button>
-
-        {/* Auth Control */}
-        {user ? (
-          <button onClick={handleSignOut} title={user.email}>
-            Log Out ({user.email.split('@')[0]})
+        <div className="app-utility-actions">
+          <button
+            type="button"
+            className="theme-toggle-btn"
+            onClick={toggleTheme}
+            title="Toggle Light/Dark Workspace"
+          >
+            {theme === 'light' ? '🌙 Dark' : '☀️ Light'}
           </button>
-        ) : (
-          <button onClick={() => setAuthModalOpen(true)}>
-            Log In
-          </button>
-        )}
+
+          {user ? (
+            <button
+              type="button"
+              className="logout-btn"
+              onClick={handleSignOut}
+              title={user.email}
+            >
+              Log Out ({user.email.split('@')[0]})
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="logout-btn"
+              onClick={() => setAuthModalOpen(true)}
+            >
+              Log In
+            </button>
+          )}
+        </div>
       </div>
 
-      {/* Auth Modal Popup */}
-      <AuthModal isOpen={authModalOpen} onClose={() => setAuthModalOpen(false)} />
+    <div className="section-navigation">
+      <button
+        className={activeSection === 'selector' ? 'active-section' : ''}
+        onClick={() => handleNavClick('selector')}
+      >
+        Exercise Selector
+      </button>
 
-      {/* DASHBOARD HERO: Heatmap appears here when no section is opened */}
+      <button
+        className={activeSection === 'routine' ? 'active-section' : ''}
+        onClick={() => handleNavClick('routine')}
+      >
+        Routine
+      </button>
+
+      <button
+        className={activeSection === 'history' ? 'active-section' : ''}
+        onClick={() => handleNavClick('history')}
+      >
+        History
+      </button>
+
+      <button
+        className={activeSection === 'analytics' ? 'active-section' : ''}
+        onClick={() => handleNavClick('analytics')}
+      >
+        Analytics
+      </button>
+
+      <button
+        className={activeSection === 'splits' ? 'active-section' : ''}
+        onClick={() => handleNavClick('splits')}
+      >
+        Splits
+      </button>
+    </div>
+
       {activeSection === null && (
         <section className="dashboard-section">
           <MuscleHeatmap 
@@ -690,7 +719,6 @@ useEffect(() => {
         />
       )}
 
-      {/* ANALYTICS SECTION */}
       {activeSection === 'analytics' && (
         <Analytics 
           history={workoutHistory} 
@@ -709,7 +737,6 @@ useEffect(() => {
           setActiveSection={setActiveSection}
         />
       )}
-
     </div>
   )
 }

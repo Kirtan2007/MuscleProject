@@ -9,10 +9,12 @@ const RECOVERY_COLORS = {
   fresh: '#22c55e',
 }
 
-export default function MuscleHeatmap({ history = [], onSelectMuscle }) {
+export default function MuscleHeatmap({ history = [], onSelectMuscle, showcaseMode = false }) {
   const [hoveredMuscle, setHoveredMuscle] = useState(null)
 
   const recoveryStatus = useMemo(() => {
+    if (showcaseMode) return {}
+
     const now = new Date().getTime()
     const muscleLastTrained = {
       chest: null,
@@ -22,10 +24,10 @@ export default function MuscleHeatmap({ history = [], onSelectMuscle }) {
       triceps: null,
       forearms: null,
       back: null,
-      lats: null,         // Added for new Lats beacon
+      lats: null,
       quads: null,
       hamstrings: null,
-      glutes: null,       // Added for new Glutes beacon
+      glutes: null,
       calves: null,
     }
 
@@ -35,11 +37,9 @@ export default function MuscleHeatmap({ history = [], onSelectMuscle }) {
 
       const trainedMuscles = new Set()
 
-      // Primary source: uses the filtered muscles array saved on workout completion
       if (session.muscles && Array.isArray(session.muscles) && session.muscles.length > 0) {
         session.muscles.forEach((m) => trainedMuscles.add(m.toLowerCase()))
       } else if (session.exercises && Array.isArray(session.exercises)) {
-        // Fallback: verify that at least one set was actually completed
         session.exercises.forEach((ex) => {
           const hasFinishedSet = ex.sets?.some((s) => s.completed && Number(s.reps) > 0)
           if (hasFinishedSet) {
@@ -52,22 +52,15 @@ export default function MuscleHeatmap({ history = [], onSelectMuscle }) {
       trainedMuscles.forEach((rawMuscle) => {
         const m = rawMuscle.toLowerCase()
 
-        // Core / Abs
         if (m === 'core' || m === 'abs') {
           if (!muscleLastTrained.abs) muscleLastTrained.abs = sessionDate
         }
-
-        // Chest
         if (m === 'chest') {
           if (!muscleLastTrained.chest) muscleLastTrained.chest = sessionDate
         }
-
-        // Shoulders
         if (m === 'shoulders') {
           if (!muscleLastTrained.shoulders) muscleLastTrained.shoulders = sessionDate
         }
-
-        // Arms breakdown
         if (m === 'arms') {
           if (!muscleLastTrained.biceps) muscleLastTrained.biceps = sessionDate
           if (!muscleLastTrained.triceps) muscleLastTrained.triceps = sessionDate
@@ -79,16 +72,12 @@ export default function MuscleHeatmap({ history = [], onSelectMuscle }) {
         } else if (m === 'forearms') {
           if (!muscleLastTrained.forearms) muscleLastTrained.forearms = sessionDate
         }
-
-        // Back & Lats breakdown
         if (m === 'back') {
           if (!muscleLastTrained.back) muscleLastTrained.back = sessionDate
           if (!muscleLastTrained.lats) muscleLastTrained.lats = sessionDate
         } else if (m === 'lats') {
           if (!muscleLastTrained.lats) muscleLastTrained.lats = sessionDate
         }
-
-        // Legs, Quads, Hamstrings, Glutes & Calves breakdown
         if (m === 'legs') {
           if (!muscleLastTrained.quads) muscleLastTrained.quads = sessionDate
           if (!muscleLastTrained.hamstrings) muscleLastTrained.hamstrings = sessionDate
@@ -125,11 +114,10 @@ export default function MuscleHeatmap({ history = [], onSelectMuscle }) {
     })
 
     return result
-  }, [history])
+  }, [history, showcaseMode])
 
   return (
     <div className="floating-recovery-wrapper">
-      {/* Floating 3D Canvas */}
       <div className="canvas-frameless-container">
         <Canvas
           camera={{ position: [0, 0, 2.1], fov: 45 }}
@@ -147,6 +135,7 @@ export default function MuscleHeatmap({ history = [], onSelectMuscle }) {
               hoveredMuscle={hoveredMuscle}
               onHoverMuscle={setHoveredMuscle}
               onSelectMuscle={onSelectMuscle}
+              showcaseMode={showcaseMode}
             />
           </Suspense>
 
@@ -161,21 +150,23 @@ export default function MuscleHeatmap({ history = [], onSelectMuscle }) {
         </Canvas>
       </div>
 
-      {/* Centered Recovery Legend Placed Underneath */}
-      <div className="centered-legend-badge">
-        <div className="legend-item">
-          <span className="legend-dot" style={{ backgroundColor: RECOVERY_COLORS.recovering }} />
-          <span>0 – 24h (Fatigued)</span>
+      {/* Render recovery legend badge only when not in showcase mode */}
+      {!showcaseMode && (
+        <div className="centered-legend-badge">
+          <div className="legend-item">
+            <span className="legend-dot" style={{ backgroundColor: RECOVERY_COLORS.recovering }} />
+            <span>0 – 24h (Fatigued)</span>
+          </div>
+          <div className="legend-item">
+            <span className="legend-dot" style={{ backgroundColor: RECOVERY_COLORS.rebuilding }} />
+            <span>24 – 48h (Rebuilding)</span>
+          </div>
+          <div className="legend-item">
+            <span className="legend-dot" style={{ backgroundColor: RECOVERY_COLORS.fresh }} />
+            <span>48h+ (Recovered)</span>
+          </div>
         </div>
-        <div className="legend-item">
-          <span className="legend-dot" style={{ backgroundColor: RECOVERY_COLORS.rebuilding }} />
-          <span>24 – 48h (Rebuilding)</span>
-        </div>
-        <div className="legend-item">
-          <span className="legend-dot" style={{ backgroundColor: RECOVERY_COLORS.fresh }} />
-          <span>48h+ (Recovered)</span>
-        </div>
-      </div>
+      )}
     </div>
   )
 }

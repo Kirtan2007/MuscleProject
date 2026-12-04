@@ -209,36 +209,34 @@ function Routine({
                   {currentExercises.map((exercise, index) => (
                     <div
                       key={exercise.id}
+                      className="routine-exercise"
                       style={{
                         position: 'relative',
-                        background: '#ffffff',
-                        border: '1px solid rgba(0,0,0,0.08)',
                         borderRadius: '12px',
                         marginBottom: '16px',
                         overflow: 'hidden'
                       }}
                     >
                       {/* Reorder Up / Down Controls Bar */}
-                      <div style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        background: '#f8fafc',
-                        padding: '6px 16px',
-                        borderBottom: '1px solid #e2e8f0',
-                        fontSize: '12px',
-                        fontWeight: 600,
-                        color: '#64748b'
-                      }}>
+                      <div
+                        className="routine-reorder-bar"
+                        style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                          padding: '6px 16px',
+                          fontSize: '12px',
+                          fontWeight: 600
+                        }}
+                      >
                         <span>Exercise #{index + 1}</span>
                         <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
                           <button
                             type="button"
                             disabled={index === 0}
                             onClick={() => handleMoveExercise(index, -1)}
+                            className="routine-reorder-btn"
                             style={{
-                              background: index === 0 ? '#e2e8f0' : '#0f172a',
-                              color: index === 0 ? '#94a3b8' : '#ffffff',
                               border: 'none',
                               borderRadius: '6px',
                               padding: '2px 8px',
@@ -254,9 +252,8 @@ function Routine({
                             type="button"
                             disabled={index === currentExercises.length - 1}
                             onClick={() => handleMoveExercise(index, 1)}
+                            className="routine-reorder-btn"
                             style={{
-                              background: index === currentExercises.length - 1 ? '#e2e8f0' : '#0f172a',
-                              color: index === currentExercises.length - 1 ? '#94a3b8' : '#ffffff',
                               border: 'none',
                               borderRadius: '6px',
                               padding: '2px 8px',
@@ -306,10 +303,16 @@ function Routine({
           paddingLeft: '8px'
         }}>
           <div style={{ textAlign: 'center', marginBottom: '12px' }}>
-            <h4 style={{ margin: '13px 0 6px 0', fontSize: '25px', fontWeight: 700, color: '#0f172a' }}>
+            <h4
+              className="weekly-volume-heading"
+              style={{ margin: '13px 0 6px 0', fontSize: '25px', fontWeight: 700 }}
+            >
               Weekly Volume Distribution
             </h4>
-            <p style={{ margin: '0 0 10px 0', fontSize: '16px', color: '#64748b' }}>
+            <p
+              className="weekly-volume-subtitle"
+              style={{ margin: '0 0 10px 0', fontSize: '16px' }}
+            >
               Planned work across all 7 days by target muscle.
             </p>
           </div>

@@ -1,61 +1,114 @@
 .overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.7);
+  background-color: rgba(0, 0, 0, 0.55);
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 1000;
+  z-index: 9999;
+  padding: 16px;
 }
 
-.modal {
-  background: #1e1e24;
-  color: #fff;
-  padding: 24px;
+.modalCard {
+  background: #ffffff;
+  color: #111111;
+  width: 100%;
+  max-width: 400px;
+  border: 1px solid #dddddd;
   border-radius: 12px;
-  width: 90%;
-  max-width: 380px;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
-  border: 1px solid #333;
+  padding: 28px 24px 22px;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.16);
+  display: flex;
+  flex-direction: column;
 }
 
 .title {
-  margin: 0 0 16px;
-  font-size: 1.25rem;
-  font-weight: 600;
+  margin: 0 0 20px;
+  text-align: center;
+  font-size: 22px;
+  font-weight: 700;
+  color: #111111;
+}
+
+.error {
+  background-color: #fff5f5;
+  color: #b91c1c;
+  border: 1px solid #fecaca;
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  margin-bottom: 14px;
   text-align: center;
 }
 
 .form {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
+}
+
+.inputGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #333333;
+}
+
+.passwordWrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
 }
 
 .input {
-  padding: 10px 14px;
-  border-radius: 6px;
-  border: 1px solid #444;
-  background: #121214;
-  color: #fff;
-  font-size: 0.95rem;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid #cccccc;
+  border-radius: 8px;
+  font-size: 14px;
+  color: #111111;
+  background: #ffffff;
   outline: none;
 }
 
+.passwordWrapper .input {
+  padding-right: 38px;
+}
+
 .input:focus {
-  border-color: #646cff;
+  border-color: #555555;
+}
+
+.eyeBtn {
+  position: absolute;
+  right: 8px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 15px;
+  padding: 4px;
 }
 
 .submitBtn {
-  padding: 10px;
-  border-radius: 6px;
+  margin-top: 4px;
+  padding: 11px;
+  background-color: #111111;
+  color: #ffffff;
   border: none;
-  background: #646cff;
-  color: #fff;
+  border-radius: 8px;
+  font-size: 14px;
   font-weight: 600;
   cursor: pointer;
-  margin-top: 4px;
-  transition: opacity 0.2s;
+}
+
+.submitBtn:hover:not(:disabled) {
+  background-color: #333333;
 }
 
 .submitBtn:disabled {
@@ -63,26 +116,20 @@
   cursor: not-allowed;
 }
 
-.error {
-  background: rgba(255, 75, 75, 0.15);
-  color: #ff6b6b;
-  padding: 8px 12px;
-  border-radius: 6px;
-  font-size: 0.85rem;
-  margin-bottom: 12px;
-}
-
-.toggleBtn {
-  margin-top: 14px;
-  background: transparent;
-  border: none;
-  color: #aaa;
-  font-size: 0.85rem;
-  cursor: pointer;
-  width: 100%;
+.bottomLinkContainer {
+  margin-top: 16px;
   text-align: center;
 }
 
+.toggleBtn {
+  background: none;
+  border: none;
+  color: #555555;
+  font-size: 13px;
+  cursor: pointer;
+}
+
 .toggleBtn:hover {
-  color: #fff;
+  color: #111111;
+  text-decoration: underline;
 }

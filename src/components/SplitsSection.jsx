@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { ROUTINE_SPLITS } from '../data/splitsData'
+import exercises from '../data/exercises'
 
-// Comprehensive alternative exercises mapping for customization
 const ALTERNATIVE_EXERCISES = {
   'barbell-squat': ['barbell-squat', 'machine-hack-squat', 'smith-machine-squats', 'machine-leg-press'],
   'machine-leg-extension': ['machine-leg-extension', 'lunges'],
@@ -34,11 +34,8 @@ const ALTERNATIVE_EXERCISES = {
 
 export default function SplitsSection({ workout, setWorkout, setDayNames, setActiveSection }) {
   const [selectedSplit, setSelectedSplit] = useState(ROUTINE_SPLITS[0])
-  
-  // Track user customizations per split: { [splitId]: { [dayNum]: [exerciseId1, exerciseId2, ...] } }
   const [customizedSplitExercises, setCustomizedSplitExercises] = useState({})
 
-  // Get current exercises for a day (with user overrides or default split)
   const getDayExercises = (split, dayNum) => {
     if (customizedSplitExercises[split.id]?.[dayNum]) {
       return customizedSplitExercises[split.id][dayNum]
@@ -48,7 +45,6 @@ export default function SplitsSection({ workout, setWorkout, setDayNames, setAct
 
   const handleExerciseChange = (splitId, dayNum, exerciseIndex, newExerciseId) => {
     setCustomizedSplitExercises((prev) => {
-      // Get current custom state or initialize from selectedSplit.days
       const splitObj = ROUTINE_SPLITS.find(s => s.id === splitId)
       const existingDays = prev[splitId] || Object.fromEntries(
         Object.entries(splitObj.days).map(([d, data]) => [d, [...data.exercises]])
@@ -76,17 +72,35 @@ export default function SplitsSection({ workout, setWorkout, setDayNames, setAct
     Object.entries(split.days).forEach(([dayNum, dayData]) => {
       const activeExercises = getDayExercises(split, Number(dayNum))
       newDayNames[dayNum] = dayData.name
-      
-      newWorkout[dayNum] = activeExercises.map((exId) => ({
-        id: exId,
-        name: exId.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' '),
-        muscle: 'Gym',
-        sets: [
-          { reps: 10, weight: 0 },
-          { reps: 10, weight: 0 },
-          { reps: 10, weight: 0 }
-        ]
-      }))
+
+      newWorkout[dayNum] = activeExercises.map((exId) => {
+        const masterEx = Array.isArray(exercises)
+          ? exercises.find((e) => e.id === exId)
+          : null
+
+        const rawMuscle = masterEx?.muscle || ''
+        const formattedMuscle = rawMuscle
+          ? rawMuscle.charAt(0).toUpperCase() + rawMuscle.slice(1).toLowerCase()
+          : 'Gym'
+
+        return {
+          id: exId,
+          name:
+            masterEx?.name ||
+            exId
+              .split('-')
+              .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+              .join(' '),
+          muscle: formattedMuscle,
+          subGroup: masterEx?.subGroup || '',
+          image: masterEx?.image || '',
+          sets: [
+            { reps: 10, weight: 0 },
+            { reps: 10, weight: 0 },
+            { reps: 10, weight: 0 }
+          ]
+        }
+      })
     })
 
     setWorkout(newWorkout)
@@ -97,54 +111,60 @@ export default function SplitsSection({ workout, setWorkout, setDayNames, setAct
 
   return (
     <div className="splits-section" style={{ padding: '24px', maxWidth: '1280px', margin: '0 auto' }}>
-      <h2 style={{ fontSize: '28px', fontWeight: '800', color: '#0f172a', marginBottom: '6px' }}>Routine Split Templates</h2>
-      <p style={{ color: '#64748b', marginBottom: '28px', fontSize: '15px' }}>
+      <h2 className="splits-heading" style={{ fontSize: '28px', fontWeight: '800', color: 'var(--app-text)', marginBottom: '6px' }}>
+        Routine Split Templates
+      </h2>
+      <p className="splits-subtitle" style={{ color: 'var(--app-text-muted)', marginBottom: '28px', fontSize: '15px' }}>
         Select a professional split on the left, customize your exercises with personal alternatives, and load it instantly.
       </p>
 
-      {/* Main Asymmetric Grid Layout */}
-      <div style={{
-        display: 'grid',
-        gridTemplateColumns: '320px minmax(0, 1fr)',
-        gap: '28px',
-        alignItems: 'start'
-      }}>
-
+      <div
+        className="splits-grid"
+        style={{
+          display: 'grid',
+          gridTemplateColumns: '320px minmax(0, 1fr)',
+          gap: '28px',
+          alignItems: 'start'
+        }}
+      >
         {/* LEFT COLUMN: Stacked Split Template Cards */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+        <div className="splits-list" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
           {ROUTINE_SPLITS.map((split) => {
             const isSelected = selectedSplit.id === split.id
             return (
               <div
                 key={split.id}
+                className={`split-template-card ${isSelected ? 'selected' : ''}`}
                 onClick={() => setSelectedSplit(split)}
                 style={{
-                  background: isSelected ? '#0f172a' : '#ffffff',
-                  color: isSelected ? '#ffffff' : '#0f172a',
-                  border: isSelected ? '2px solid #0f172a' : '1px solid rgba(0,0,0,0.08)',
+                  background: isSelected ? 'var(--app-nav-active-bg)' : 'var(--app-card-bg)',
+                  color: isSelected ? 'var(--app-nav-active-text)' : 'var(--app-text)',
+                  border: isSelected ? '2px solid var(--app-nav-active-bg)' : '1px solid var(--app-card-border)',
                   borderRadius: '12px',
                   padding: '16px 18px',
                   cursor: 'pointer',
-                  boxShadow: isSelected ? '0 10px 15px -3px rgba(15, 23, 42, 0.2)' : '0 2px 4px rgba(0,0,0,0.02)',
                   transition: 'all 0.2s ease'
                 }}
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-                  <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700 }}>{split.name}</h3>
-                  <span style={{ fontSize: '12px', opacity: isSelected ? 0.8 : 0.6, fontWeight: 600 }}>
+                  <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: 'inherit' }}>{split.name}</h3>
+                  <span style={{ fontSize: '12px', opacity: 0.85, fontWeight: 600, color: 'inherit' }}>
                     {Object.keys(split.days).filter(d => split.days[d].exercises.length > 0).length} Days
                   </span>
                 </div>
-                <p style={{
-                  margin: 0,
-                  fontSize: '13px',
-                  lineHeight: '1.4',
-                  color: isSelected ? '#cbd5e1' : '#64748b',
-                  display: '-webkit-box',
-                  WebkitLineClamp: 2,
-                  WebkitBoxOrient: 'vertical',
-                  overflow: 'hidden'
-                }}>
+                <p
+                  style={{
+                    margin: 0,
+                    fontSize: '13px',
+                    lineHeight: '1.4',
+                    color: isSelected ? 'var(--app-nav-active-text)' : 'var(--app-text-muted)',
+                    opacity: isSelected ? 0.9 : 1,
+                    display: '-webkit-box',
+                    WebkitLineClamp: 2,
+                    WebkitBoxOrient: 'vertical',
+                    overflow: 'hidden'
+                  }}
+                >
                   {split.description}
                 </p>
               </div>
@@ -153,43 +173,47 @@ export default function SplitsSection({ workout, setWorkout, setDayNames, setAct
         </div>
 
         {/* RIGHT COLUMN: Preview & Personal Customization Workspace */}
-        <div style={{
-          background: '#ffffff',
-          borderRadius: '16px',
-          border: '1px solid rgba(0,0,0,0.08)',
-          padding: '28px',
-          boxShadow: '0 4px 12px rgba(0,0,0,0.03)'
-        }}>
-          {/* Top Header & Load Button */}
-          <div style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'flex-start',
-            borderBottom: '1px solid #f1f5f9',
-            paddingBottom: '20px',
-            marginBottom: '24px',
-            gap: '16px'
-          }}>
+        <div
+          className="split-detail-panel"
+          style={{
+            background: 'var(--app-card-bg)',
+            color: 'var(--app-text)',
+            borderRadius: '16px',
+            border: '1px solid var(--app-card-border)',
+            padding: '28px'
+          }}
+        >
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'flex-start',
+              borderBottom: '1px solid var(--app-card-border)',
+              paddingBottom: '20px',
+              marginBottom: '24px',
+              gap: '16px'
+            }}
+          >
             <div>
-              <h3 style={{ margin: '0 0 6px 0', fontSize: '22px', fontWeight: 800, color: '#0f172a' }}>
+              <h3 style={{ margin: '0 0 6px 0', fontSize: '22px', fontWeight: 800, color: 'var(--app-text)' }}>
                 {selectedSplit.name}
               </h3>
-              <p style={{ margin: 0, fontSize: '14px', color: '#64748b', maxWidth: '600px' }}>
+              <p style={{ margin: 0, fontSize: '14px', color: 'var(--app-text-muted)', maxWidth: '600px' }}>
                 {selectedSplit.description}
               </p>
             </div>
             <button
+              className="split-load-btn"
               onClick={() => handleApplySplit(selectedSplit)}
               style={{
-                background: '#0f172a',
-                color: '#ffffff',
+                background: 'var(--app-nav-active-bg)',
+                color: 'var(--app-nav-active-text)',
                 border: 'none',
                 borderRadius: '10px',
                 padding: '12px 24px',
                 fontWeight: 700,
                 fontSize: '14px',
                 cursor: 'pointer',
-                boxShadow: '0 4px 12px rgba(15, 23, 42, 0.25)',
                 whiteSpace: 'nowrap',
                 transition: 'transform 0.1s'
               }}
@@ -200,11 +224,10 @@ export default function SplitsSection({ workout, setWorkout, setDayNames, setAct
             </button>
           </div>
 
-          {/* Exercise Customization System Below Preview */}
-          <h4 style={{ margin: '0 0 16px 0', fontSize: '16px', fontWeight: 700, color: '#0f172a' }}>
+          <h4 style={{ margin: '0 0 16px 0', fontSize: '16px', fontWeight: 700, color: 'var(--app-text)' }}>
             Customize Routine Exercises & Alternatives
           </h4>
-          <p style={{ fontSize: '13px', color: '#64748b', marginTop: '-12px', marginBottom: '20px' }}>
+          <p style={{ fontSize: '13px', color: 'var(--app-text-muted)', marginTop: '-12px', marginBottom: '20px' }}>
             Default recommended exercises from the professional template are marked with <span style={{ color: '#d97706', fontWeight: 700 }}>★ Recommended</span>. Use the dropdowns to swap with alternative movements.
           </p>
 
@@ -218,18 +241,29 @@ export default function SplitsSection({ workout, setWorkout, setDayNames, setAct
               return (
                 <div
                   key={dayNum}
+                  className="split-day-box"
                   style={{
-                    background: '#f8fafc',
-                    border: '1px solid #e2e8f0',
+                    background: 'var(--app-card-secondary, #f8fafc)',
+                    border: '1px solid var(--app-card-border)',
                     borderRadius: '12px',
                     padding: '18px'
                   }}
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-                    <h5 style={{ margin: 0, fontSize: '15px', fontWeight: 700, color: '#0f172a' }}>
+                    <h5 style={{ margin: 0, fontSize: '15px', fontWeight: 700, color: 'var(--app-text)' }}>
                       Day {dayNum}: {dayData.name}
                     </h5>
-                    <span style={{ fontSize: '12px', background: '#e2e8f0', padding: '3px 8px', borderRadius: '6px', fontWeight: 600, color: '#475569' }}>
+                    <span
+                      style={{
+                        fontSize: '12px',
+                        background: 'var(--app-card-bg)',
+                        border: '1px solid var(--app-card-border)',
+                        padding: '3px 8px',
+                        borderRadius: '6px',
+                        fontWeight: 600,
+                        color: 'var(--app-text-muted)'
+                      }}
+                    >
                       {activeExercises.length} Exercises
                     </span>
                   </div>
@@ -242,9 +276,10 @@ export default function SplitsSection({ workout, setWorkout, setDayNames, setAct
                       return (
                         <div
                           key={idx}
+                          className="split-exercise-slot"
                           style={{
-                            background: '#ffffff',
-                            border: exId === defaultExId ? '1.5px solid #cbd5e1' : '1.5px solid #3b82f6',
+                            background: 'var(--app-card-bg)',
+                            border: exId === defaultExId ? '1.5px solid var(--app-card-border)' : '1.5px solid #3b82f6',
                             borderRadius: '8px',
                             padding: '10px 12px',
                             display: 'flex',
@@ -253,22 +288,29 @@ export default function SplitsSection({ workout, setWorkout, setDayNames, setAct
                           }}
                         >
                           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                            <span style={{ fontSize: '11px', fontWeight: 700, color: exId === defaultExId ? '#64748b' : '#2563eb' }}>
+                            <span
+                              style={{
+                                fontSize: '11px',
+                                fontWeight: 700,
+                                color: exId === defaultExId ? 'var(--app-text-muted)' : '#2563eb'
+                              }}
+                            >
                               {exId === defaultExId ? '★ Recommended' : '⚡ Custom Alternative'}
                             </span>
                           </div>
                           <select
+                            className="split-exercise-select"
                             value={exId}
                             onChange={(e) => handleExerciseChange(selectedSplit.id, Number(dayNum), idx, e.target.value)}
                             style={{
                               width: '100%',
                               padding: '6px 8px',
                               borderRadius: '6px',
-                              border: '1px solid #cbd5e1',
-                              background: '#f8fafc',
+                              border: '1px solid var(--app-card-border)',
+                              background: 'var(--app-card-secondary, #f8fafc)',
                               fontSize: '13px',
                               fontWeight: 600,
-                              color: '#0f172a',
+                              color: 'var(--app-text)',
                               cursor: 'pointer'
                             }}
                           >
@@ -287,9 +329,7 @@ export default function SplitsSection({ workout, setWorkout, setDayNames, setAct
               )
             })}
           </div>
-
         </div>
-
       </div>
     </div>
   )
