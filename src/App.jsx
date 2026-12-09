@@ -29,10 +29,16 @@ function App() {
   const { user, signOut } = useAuth()
   const [authModalOpen, setAuthModalOpen] = useState(false)
   const [authInitialRegister, setAuthInitialRegister] = useState(false)
-  const [isInitialLoad, setIsInitialLoad] = useState(true)
+  const [isReadyToSync, setIsReadyToSync] = useState(false)
   const [targetAnalyticsMuscle, setTargetAnalyticsMuscle] = useState('All')
   const [fromModelDrilldown, setFromModelDrilldown] = useState(false)
   const [selectedSubGroup, setSelectedSubGroup] = useState('All')
+
+  // In-app modal states replacing browser confirm/alert
+  const [pendingDeleteSessionId, setPendingDeleteSessionId] = useState(null)
+  const [showCancelWorkoutModal, setShowCancelWorkoutModal] = useState(false)
+  const [workoutSummaryModal, setWorkoutSummaryModal] = useState(null)
+  const [showLogoutModal, setShowLogoutModal] = useState(false)
 
   const [theme, setTheme] = useState(() => {
     return localStorage.getItem('muscleproject_theme') || 'light'
@@ -71,13 +77,15 @@ function App() {
   }
 
   const handleSignOut = async () => {
+    setShowLogoutModal(false)
     await signOut()
     setWorkout(defaultWorkout)
     setWorkoutHistory([])
     setDayNames(defaultDayNames)
-    localStorage.removeItem('muscleproject_workout')
-    localStorage.removeItem('muscleproject_history')
-    localStorage.removeItem('muscleproject_day_names')
+    setSelectedDay(null)
+    setPendingDeleteSessionId(null)
+    setShowCancelWorkoutModal(false)
+    setWorkoutSummaryModal(null)
     setActiveSection(null)
     setActiveWorkout(null)
   }
@@ -88,27 +96,159 @@ function App() {
     setFromModelDrilldown(false)
   }
 
-  const [workoutHistory, setWorkoutHistory] = useState(() => {
-    try {
-      const saved = localStorage.getItem('muscleproject_history')
-      if (saved) return JSON.parse(saved)
-    } catch (e) {
-      console.error('Failed to load workout history:', e)
-    }
-    return []
-  })
+  const defaultWorkout = {
+    1: [],
+    2: [],
+    3: [],
+    4: [],
+    5: [],
+    6: [],
+    7: []
+  }
+
+  const defaultDayNames = {
+    1: 'Day 1',
+    2: 'Day 2',
+    3: 'Day 3',
+    4: 'Day 4',
+    5: 'Day 5',
+    6: 'Day 6',
+    7: 'Day 7'
+  }
+
+  const normalizeWorkoutMap = (rawWorkout) => {
+    const normalized = {}
+    ;[1, 2, 3, 4, 5, 6, 7].forEach((day) => {
+      const list = rawWorkout?.[day] ?? rawWorkout?.[String(day)]
+      normalized[day] = Array.isArray(list) ? list : []
+    })
+    return normalized
+  }
+
+  const normalizeDayNamesMap = (rawNames) => {
+    const normalized = {}
+    ;[1, 2, 3, 4, 5, 6, 7].forEach((day) => {
+      const val = rawNames?.[day] ?? rawNames?.[String(day)]
+      normalized[day] = typeof val === 'string' && val.trim() !== '' ? val : `Day ${day}`
+    })
+    return normalized
+  }
+
+  const [workout, setWorkout] = useState(defaultWorkout)
+  const [workoutHistory, setWorkoutHistory] = useState([])
+  const [dayNames, setDayNames] = useState(defaultDayNames)
 
   useEffect(() => {
-    try {
-      localStorage.setItem('muscleproject_history', JSON.stringify(workoutHistory))
-    } catch (e) {
-      console.error('Failed to save workout history:', e)
-    }
-  }, [workoutHistory])
+    let isMounted = true
+    setIsReadyToSync(false)
 
-  const handleDeleteHistorySession = async (sessionId) => {
-    const confirmed = window.confirm('Are you sure you want to delete this workout record?')
-    if (!confirmed) return
+    const hydrateUserData = async () => {
+      if (!user?.id) {
+        setWorkout(defaultWorkout)
+        setWorkoutHistory([])
+        setDayNames(defaultDayNames)
+        setSelectedDay(null)
+        setIsReadyToSync(false)
+        return
+      }
+
+      const workoutKey = `muscleproject_workout_${user.id}`
+      const historyKey = `muscleproject_history_${user.id}`
+      const dayNamesKey = `muscleproject_day_names_${user.id}`
+
+      try {
+        const cachedNames = localStorage.getItem(dayNamesKey)
+        if (cachedNames && isMounted) {
+          setDayNames(normalizeDayNamesMap(JSON.parse(cachedNames)))
+        }
+
+        const cachedHist = localStorage.getItem(historyKey)
+        if (cachedHist && isMounted) {
+          setWorkoutHistory(JSON.parse(cachedHist))
+        }
+
+        const cachedWorkout = localStorage.getItem(workoutKey)
+        if (cachedWorkout && isMounted) {
+          setWorkout(normalizeWorkoutMap(JSON.parse(cachedWorkout)))
+        }
+      } catch (e) {
+        console.error('Error reading per-user cache:', e)
+      }
+
+      try {
+        const cloudRoutines = await fetchUserRoutines(user.id)
+        if (isMounted && cloudRoutines && Object.keys(cloudRoutines).length > 0) {
+          const hasAnyExercises = Object.values(cloudRoutines).some(
+            (arr) => Array.isArray(arr) && arr.length > 0
+          )
+          if (hasAnyExercises) {
+            setWorkout(normalizeWorkoutMap(cloudRoutines))
+          }
+        }
+
+        const cloudHistory = await fetchUserHistory(user.id)
+        if (isMounted && Array.isArray(cloudHistory)) {
+          setWorkoutHistory(cloudHistory)
+        }
+      } catch (err) {
+        console.error('Error fetching Supabase routines:', err)
+      } finally {
+        if (isMounted) {
+          setIsReadyToSync(true)
+        }
+      }
+    }
+
+    hydrateUserData()
+
+    return () => {
+      isMounted = false
+    }
+  }, [user?.id])
+
+  useEffect(() => {
+    if (!user?.id || !isReadyToSync) return
+
+    const normalized = normalizeWorkoutMap(workout)
+    const workoutKey = `muscleproject_workout_${user.id}`
+
+    try {
+      localStorage.setItem(workoutKey, JSON.stringify(normalized))
+    } catch (e) {
+      console.error('Local workout save failed:', e)
+    }
+
+    Object.entries(normalized).forEach(([dayId, exercises]) => {
+      saveUserRoutineDay(user.id, dayId, exercises)
+    })
+  }, [workout, user?.id, isReadyToSync])
+
+  useEffect(() => {
+    if (!user?.id || !isReadyToSync) return
+    try {
+      localStorage.setItem(`muscleproject_history_${user.id}`, JSON.stringify(workoutHistory))
+    } catch (e) {
+      console.error('Local history save failed:', e)
+    }
+  }, [workoutHistory, user?.id, isReadyToSync])
+
+  useEffect(() => {
+    if (!user?.id || !isReadyToSync) return
+    try {
+      localStorage.setItem(`muscleproject_day_names_${user.id}`, JSON.stringify(normalizeDayNamesMap(dayNames)))
+    } catch (e) {
+      console.error('Local dayNames save failed:', e)
+    }
+  }, [dayNames, user?.id, isReadyToSync])
+
+  const handleDeleteHistorySession = (sessionId) => {
+    setPendingDeleteSessionId(sessionId)
+  }
+
+  const handleConfirmDeleteHistorySession = async () => {
+    if (!pendingDeleteSessionId) return
+    const sessionId = pendingDeleteSessionId
+    setPendingDeleteSessionId(null)
 
     setWorkoutHistory((prev) => prev.filter((item) => item.id !== sessionId))
 
@@ -122,94 +262,6 @@ function App() {
       if (error) console.error('Failed to delete workout session from cloud:', error)
     }
   }
-
-  const defaultWorkout = {
-    1: [],
-    2: [],
-    3: [],
-    4: [],
-    5: [],
-    6: [],
-    7: []
-  }
-
-  const [workout, setWorkout] = useState(() => {
-    try {
-      const saved = localStorage.getItem('muscleproject_workout')
-      if (saved) {
-        return JSON.parse(saved)
-      }
-    } catch (error) {
-      console.error('Failed to load workout from localStorage:', error)
-    }
-    return defaultWorkout
-  })
-
-  useEffect(() => {
-    try {
-      localStorage.setItem('muscleproject_workout', JSON.stringify(workout))
-    } catch (error) {
-      console.error('Failed to save workout to localStorage:', error)
-    }
-
-    if (user?.id && !isInitialLoad) {
-      Object.entries(workout).forEach(([dayId, exercises]) => {
-        saveUserRoutineDay(user.id, dayId, exercises)
-      })
-    }
-  }, [workout, user?.id, isInitialLoad])
-
-  useEffect(() => {
-    const hydrateUserData = async () => {
-      if (user?.id) {
-        const cloudRoutines = await fetchUserRoutines(user.id)
-        if (cloudRoutines && Object.keys(cloudRoutines).length > 0) {
-          setWorkout(cloudRoutines)
-        } else {
-          setWorkout(defaultWorkout)
-        }
-
-        const cloudHistory = await fetchUserHistory(user.id)
-        setWorkoutHistory(cloudHistory || [])
-      } else {
-        setWorkout(defaultWorkout)
-        setWorkoutHistory([])
-        localStorage.removeItem('muscleproject_workout')
-        localStorage.removeItem('muscleproject_history')
-      }
-    }
-
-    hydrateUserData()
-    setIsInitialLoad(false)
-  }, [user?.id])
-
-  const defaultDayNames = {
-    1: 'Day 1',
-    2: 'Day 2',
-    3: 'Day 3',
-    4: 'Day 4',
-    5: 'Day 5',
-    6: 'Day 6',
-    7: 'Day 7'
-  }
-
-  const [dayNames, setDayNames] = useState(() => {
-    try {
-      const saved = localStorage.getItem('muscleproject_day_names')
-      if (saved) return JSON.parse(saved)
-    } catch (e) {
-      console.error('Failed to load day names:', e)
-    }
-    return defaultDayNames
-  })
-
-  useEffect(() => {
-    try {
-      localStorage.setItem('muscleproject_day_names', JSON.stringify(dayNames))
-    } catch (e) {
-      console.error('Failed to save day names:', e)
-    }
-  }, [dayNames])
 
   const updateDayName = (day, newName) => {
     setDayNames((prev) => ({
@@ -409,12 +461,12 @@ function App() {
   }
 
   const handleCancelWorkout = () => {
-    const confirmDiscard = window.confirm(
-      'Are you sure you want to discard this workout? Progress will not be saved.'
-    )
-    if (confirmDiscard) {
-      setActiveWorkout(null)
-    }
+    setShowCancelWorkoutModal(true)
+  }
+
+  const handleConfirmCancelWorkout = () => {
+    setShowCancelWorkoutModal(false)
+    setActiveWorkout(null)
   }
 
   const handleFinishWorkout = async (completedSession) => {
@@ -477,41 +529,111 @@ function App() {
       setWorkoutHistory((prevHistory) => [fallbackEntry, ...prevHistory])
     }
 
-    alert(
-      `Workout Logged!\n` +
-      `Duration: ${durationMinutes} min\n` +
-      `Sets Completed: ${completedSetsCount} / ${totalSetsCount}\n` +
-      `Targets Hit or Exceeded: ${targetsHitCount}`
-    )
-
     setActiveWorkout(null)
+    setShowCancelWorkoutModal(false)
+    setWorkoutSummaryModal({
+      durationMinutes,
+      completedSets: completedSetsCount,
+      totalSets: totalSetsCount,
+      targetsHit: targetsHitCount
+    })
   }
 
   if (activeWorkout) {
     return (
-      <ActiveWorkout
-        activeWorkout={activeWorkout}
-        onCancelWorkout={handleCancelWorkout}
-        onFinishWorkout={handleFinishWorkout}
-      />
+      <>
+        <ActiveWorkout
+          activeWorkout={activeWorkout}
+          onCancelWorkout={handleCancelWorkout}
+          onFinishWorkout={handleFinishWorkout}
+        />
+
+        {showCancelWorkoutModal && (
+          <div
+            className="assignment-panel"
+            style={{
+              position: 'fixed',
+              inset: 0,
+              background: 'rgba(0, 0, 0, 0.55)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              zIndex: 1000,
+              padding: '16px'
+            }}
+          >
+            <div
+              className="assignment-content"
+              style={{
+                background: 'var(--app-card-bg, #ffffff)',
+                color: 'var(--app-text, #0f172a)',
+                border: '1px solid var(--app-card-border, #e2e8f0)',
+                borderRadius: '14px',
+                padding: '24px',
+                maxWidth: '420px',
+                width: '100%'
+              }}
+            >
+              <h3 style={{ margin: '0 0 8px 0', fontSize: '18px', fontWeight: 800 }}>
+                Discard Workout?
+              </h3>
+              <p style={{ margin: '0 0 20px 0', fontSize: '14px', color: 'var(--app-text-muted, #64748b)' }}>
+                Are you sure you want to discard this workout? Progress will not be saved.
+              </p>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
+                <button
+                  type="button"
+                  onClick={() => setShowCancelWorkoutModal(false)}
+                  style={{
+                    background: 'transparent',
+                    color: 'inherit',
+                    border: '1px solid var(--app-card-border, #cbd5e1)',
+                    borderRadius: '8px',
+                    padding: '9px 16px',
+                    fontWeight: 600,
+                    cursor: 'pointer'
+                  }}
+                >
+                  Keep Working Out
+                </button>
+                <button
+                  type="button"
+                  onClick={handleConfirmCancelWorkout}
+                  style={{
+                    background: '#dc2626',
+                    color: '#ffffff',
+                    border: 'none',
+                    borderRadius: '8px',
+                    padding: '9px 18px',
+                    fontWeight: 700,
+                    cursor: 'pointer'
+                  }}
+                >
+                  Discard
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+      </>
     )
   }
 
-    if (!user) {
-      return (
-        <>
-          <LandingPage onOpenAuth={handleOpenAuth} />
-          <AuthModal
-            isOpen={authModalOpen}
-            onClose={() => setAuthModalOpen(false)}
-            initialRegister={authInitialRegister}
-          />
-        </>
-      )
-    }
+  if (!user) {
+    return (
+      <>
+        <LandingPage onOpenAuth={handleOpenAuth} />
+        <AuthModal
+          isOpen={authModalOpen}
+          onClose={() => setAuthModalOpen(false)}
+          initialRegister={authInitialRegister}
+        />
+      </>
+    )
+  }
 
-return (
-  <div className="app" data-theme={theme}>
+  return (
+    <div className="app" data-theme={theme}>
       <div className="app-topbar">
         <div className="app-brand-group">
           <h1
@@ -542,7 +664,7 @@ return (
             <button
               type="button"
               className="logout-btn"
-              onClick={handleSignOut}
+              onClick={() => setShowLogoutModal(true)}
               title={user.email}
             >
               Log Out ({user.email.split('@')[0]})
@@ -559,42 +681,42 @@ return (
         </div>
       </div>
 
-    <div className="section-navigation">
-      <button
-        className={activeSection === 'selector' ? 'active-section' : ''}
-        onClick={() => handleNavClick('selector')}
-      >
-        Exercise Selector
-      </button>
+      <div className="section-navigation">
+        <button
+          className={activeSection === 'selector' ? 'active-section' : ''}
+          onClick={() => handleNavClick('selector')}
+        >
+          Exercise Selector
+        </button>
 
-      <button
-        className={activeSection === 'routine' ? 'active-section' : ''}
-        onClick={() => handleNavClick('routine')}
-      >
-        Routine
-      </button>
+        <button
+          className={activeSection === 'routine' ? 'active-section' : ''}
+          onClick={() => handleNavClick('routine')}
+        >
+          Routine
+        </button>
 
-      <button
-        className={activeSection === 'history' ? 'active-section' : ''}
-        onClick={() => handleNavClick('history')}
-      >
-        History
-      </button>
+        <button
+          className={activeSection === 'history' ? 'active-section' : ''}
+          onClick={() => handleNavClick('history')}
+        >
+          History
+        </button>
 
-      <button
-        className={activeSection === 'analytics' ? 'active-section' : ''}
-        onClick={() => handleNavClick('analytics')}
-      >
-        Analytics
-      </button>
+        <button
+          className={activeSection === 'analytics' ? 'active-section' : ''}
+          onClick={() => handleNavClick('analytics')}
+        >
+          Analytics
+        </button>
 
-      <button
-        className={activeSection === 'splits' ? 'active-section' : ''}
-        onClick={() => handleNavClick('splits')}
-      >
-        Splits
-      </button>
-    </div>
+        <button
+          className={activeSection === 'splits' ? 'active-section' : ''}
+          onClick={() => handleNavClick('splits')}
+        >
+          Splits
+        </button>
+      </div>
 
       {activeSection === null && (
         <section className="dashboard-section">
@@ -736,6 +858,204 @@ return (
           setDayNames={setDayNames}
           setActiveSection={setActiveSection}
         />
+      )}
+
+      {/* Logout Confirmation Modal */}
+      {showLogoutModal && (
+        <div
+          className="assignment-panel"
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(0, 0, 0, 0.55)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 1000,
+            padding: '16px'
+          }}
+        >
+          <div
+            className="assignment-content"
+            style={{
+              background: 'var(--app-card-bg)',
+              color: 'var(--app-text)',
+              border: '1px solid var(--app-card-border)',
+              borderRadius: '14px',
+              padding: '24px',
+              maxWidth: '400px',
+              width: '100%'
+            }}
+          >
+            <h3 style={{ margin: '0 0 8px 0', fontSize: '18px', fontWeight: 800 }}>
+              Log Out?
+            </h3>
+            <p style={{ margin: '0 0 20px 0', fontSize: '14px', color: 'var(--app-text-muted)' }}>
+              Are you sure you want to log out of your account?
+            </p>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
+              <button
+                type="button"
+                onClick={() => setShowLogoutModal(false)}
+                style={{
+                  background: 'transparent',
+                  color: 'var(--app-text)',
+                  border: '1px solid var(--app-card-border)',
+                  borderRadius: '8px',
+                  padding: '9px 16px',
+                  fontWeight: 600,
+                  cursor: 'pointer'
+                }}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleSignOut}
+                style={{
+                  background: '#dc2626',
+                  color: '#ffffff',
+                  border: 'none',
+                  borderRadius: '8px',
+                  padding: '9px 18px',
+                  fontWeight: 700,
+                  cursor: 'pointer'
+                }}
+              >
+                Log Out
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Delete History Session Confirmation Modal */}
+      {pendingDeleteSessionId !== null && (
+        <div
+          className="assignment-panel"
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(0, 0, 0, 0.55)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 1000,
+            padding: '16px'
+          }}
+        >
+          <div
+            className="assignment-content"
+            style={{
+              background: 'var(--app-card-bg)',
+              color: 'var(--app-text)',
+              border: '1px solid var(--app-card-border)',
+              borderRadius: '14px',
+              padding: '24px',
+              maxWidth: '420px',
+              width: '100%'
+            }}
+          >
+            <h3 style={{ margin: '0 0 8px 0', fontSize: '18px', fontWeight: 800 }}>
+              Delete Workout Record?
+            </h3>
+            <p style={{ margin: '0 0 20px 0', fontSize: '14px', color: 'var(--app-text-muted)' }}>
+              Are you sure you want to delete this workout record?
+            </p>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
+              <button
+                type="button"
+                onClick={() => setPendingDeleteSessionId(null)}
+                style={{
+                  background: 'transparent',
+                  color: 'var(--app-text)',
+                  border: '1px solid var(--app-card-border)',
+                  borderRadius: '8px',
+                  padding: '9px 16px',
+                  fontWeight: 600,
+                  cursor: 'pointer'
+                }}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmDeleteHistorySession}
+                style={{
+                  background: '#dc2626',
+                  color: '#ffffff',
+                  border: 'none',
+                  borderRadius: '8px',
+                  padding: '9px 18px',
+                  fontWeight: 700,
+                  cursor: 'pointer'
+                }}
+              >
+                Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Workout Completed Summary Modal */}
+      {workoutSummaryModal && (
+        <div
+          className="assignment-panel"
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(0, 0, 0, 0.55)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 1000,
+            padding: '16px'
+          }}
+        >
+          <div
+            className="assignment-content"
+            style={{
+              background: 'var(--app-card-bg)',
+              color: 'var(--app-text)',
+              border: '1px solid var(--app-card-border)',
+              borderRadius: '14px',
+              padding: '24px',
+              maxWidth: '420px',
+              width: '100%'
+            }}
+          >
+            <h3 style={{ margin: '0 0 12px 0', fontSize: '18px', fontWeight: 800 }}>
+              Workout Logged!
+            </h3>
+            <p style={{ margin: '0 0 6px 0', fontSize: '14px', color: 'var(--app-text-muted)' }}>
+              Duration: <strong style={{ color: 'var(--app-text)' }}>{workoutSummaryModal.durationMinutes} min</strong>
+            </p>
+            <p style={{ margin: '0 0 6px 0', fontSize: '14px', color: 'var(--app-text-muted)' }}>
+              Sets Completed: <strong style={{ color: 'var(--app-text)' }}>{workoutSummaryModal.completedSets} / {workoutSummaryModal.totalSets}</strong>
+            </p>
+            <p style={{ margin: '0 0 20px 0', fontSize: '14px', color: 'var(--app-text-muted)' }}>
+              Targets Hit or Exceeded: <strong style={{ color: 'var(--app-text)' }}>{workoutSummaryModal.targetsHit}</strong>
+            </p>
+            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+              <button
+                type="button"
+                onClick={() => setWorkoutSummaryModal(null)}
+                style={{
+                  background: 'var(--app-nav-active-bg)',
+                  color: 'var(--app-nav-active-text)',
+                  border: 'none',
+                  borderRadius: '8px',
+                  padding: '9px 18px',
+                  fontWeight: 700,
+                  cursor: 'pointer'
+                }}
+              >
+                Done
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   )

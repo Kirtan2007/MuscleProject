@@ -32,9 +32,17 @@ const ALTERNATIVE_EXERCISES = {
   'bayesian-curls': ['bayesian-curls', 'cable-curls', 'single-arm-preacher-curls']
 }
 
+const SPLIT_EXERCISE_FALLBACKS = {
+  'machine-press': { name: 'Machine Chest Press', muscle: 'Chest', subGroup: 'Chest' },
+  'barbell-press': { name: 'Barbell Overhead Press', muscle: 'Shoulders', subGroup: 'Front delts' },
+  'cable-cruches': { name: 'Cable Crunches', muscle: 'Core', subGroup: 'Abs' },
+  'machine-preacher-curls': { name: 'Machine Preacher Curls', muscle: 'Arms', subGroup: 'Biceps' }
+}
+
 export default function SplitsSection({ workout, setWorkout, setDayNames, setActiveSection }) {
   const [selectedSplit, setSelectedSplit] = useState(ROUTINE_SPLITS[0])
   const [customizedSplitExercises, setCustomizedSplitExercises] = useState({})
+  const [pendingSplitToApply, setPendingSplitToApply] = useState(null)
 
   const getDayExercises = (split, dayNum) => {
     if (customizedSplitExercises[split.id]?.[dayNum]) {
@@ -60,11 +68,13 @@ export default function SplitsSection({ workout, setWorkout, setDayNames, setAct
     })
   }
 
-  const handleApplySplit = (split) => {
-    const confirmed = window.confirm(
-      `Apply "${split.name}" to your Routine? This will populate your 7-day routine with your customized exercise choices.`
-    )
-    if (!confirmed) return
+  const handleRequestApplySplit = (split) => {
+    setPendingSplitToApply(split)
+  }
+
+  const handleConfirmApplySplit = () => {
+    if (!pendingSplitToApply) return
+    const split = pendingSplitToApply
 
     const newWorkout = {}
     const newDayNames = {}
@@ -77,22 +87,24 @@ export default function SplitsSection({ workout, setWorkout, setDayNames, setAct
         const masterEx = Array.isArray(exercises)
           ? exercises.find((e) => e.id === exId)
           : null
+        const fallback = SPLIT_EXERCISE_FALLBACKS[exId]
 
-        const rawMuscle = masterEx?.muscle || ''
+        const rawMuscle = masterEx?.muscle || fallback?.muscle || ''
         const formattedMuscle = rawMuscle
           ? rawMuscle.charAt(0).toUpperCase() + rawMuscle.slice(1).toLowerCase()
-          : 'Gym'
+          : 'Chest'
 
         return {
           id: exId,
           name:
             masterEx?.name ||
+            fallback?.name ||
             exId
               .split('-')
               .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
               .join(' '),
           muscle: formattedMuscle,
-          subGroup: masterEx?.subGroup || '',
+          subGroup: masterEx?.subGroup || fallback?.subGroup || '',
           image: masterEx?.image || '',
           sets: [
             { reps: 10, weight: 0 },
@@ -105,7 +117,7 @@ export default function SplitsSection({ workout, setWorkout, setDayNames, setAct
 
     setWorkout(newWorkout)
     setDayNames(newDayNames)
-    alert(`Successfully loaded "${split.name}" into your Routine!`)
+    setPendingSplitToApply(null)
     setActiveSection('routine')
   }
 
@@ -204,7 +216,7 @@ export default function SplitsSection({ workout, setWorkout, setDayNames, setAct
             </div>
             <button
               className="split-load-btn"
-              onClick={() => handleApplySplit(selectedSplit)}
+              onClick={() => handleRequestApplySplit(selectedSplit)}
               style={{
                 background: 'var(--app-nav-active-bg)',
                 color: 'var(--app-nav-active-text)',
@@ -331,6 +343,78 @@ export default function SplitsSection({ workout, setWorkout, setDayNames, setAct
           </div>
         </div>
       </div>
+
+      {/* In-App Confirmation Modal (replaces native browser confirm/alert) */}
+      {pendingSplitToApply && (
+        <div
+          className="assignment-panel"
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(0, 0, 0, 0.55)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 1000,
+            padding: '16px'
+          }}
+        >
+          <div
+            className="assignment-content"
+            style={{
+              background: 'var(--app-card-bg)',
+              color: 'var(--app-text)',
+              border: '1px solid var(--app-card-border)',
+              borderRadius: '14px',
+              padding: '24px',
+              maxWidth: '440px',
+              width: '100%',
+              boxShadow: '0 20px 40px rgba(0, 0, 0, 0.25)'
+            }}
+          >
+            <h3 style={{ margin: '0 0 8px 0', fontSize: '18px', fontWeight: 800 }}>
+              Apply "{pendingSplitToApply.name}"?
+            </h3>
+            <p style={{ margin: '0 0 20px 0', fontSize: '14px', color: 'var(--app-text-muted)', lineHeight: 1.5 }}>
+              This will populate your 7-day routine with your selected exercises and day names.
+            </p>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
+              <button
+                type="button"
+                onClick={() => setPendingSplitToApply(null)}
+                style={{
+                  background: 'transparent',
+                  color: 'var(--app-text)',
+                  border: '1px solid var(--app-card-border)',
+                  borderRadius: '8px',
+                  padding: '9px 16px',
+                  fontWeight: 600,
+                  fontSize: '13px',
+                  cursor: 'pointer'
+                }}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmApplySplit}
+                style={{
+                  background: 'var(--app-nav-active-bg)',
+                  color: 'var(--app-nav-active-text)',
+                  border: 'none',
+                  borderRadius: '8px',
+                  padding: '9px 18px',
+                  fontWeight: 700,
+                  fontSize: '13px',
+                  cursor: 'pointer'
+                }}
+              >
+                Load Split
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

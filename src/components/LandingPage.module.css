@@ -1,0 +1,407 @@
+/* Scoped layout rules for the landing page */
+.landingContainer {
+  --mx: 50%;
+  --my: 40%;
+  --spot-opacity: 0;
+  --spot-radius: 220px;
+  --dot-size: 1.9px;
+  --dot-color: rgba(136, 101, 255, 0.92);
+  --dot-spacing: 22px;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  overflow-x: clip;
+  overscroll-behavior: none;
+  position: relative;
+  background-color: #fcfbfe;
+  background-image: radial-gradient(rgba(136, 101, 255, 0.06) 1px, transparent 1px);
+  background-size: var(--dot-spacing, 22px) var(--dot-spacing, 22px);
+  color: #181425;
+}
+
+.landingContainer > * {
+  position: relative;
+  z-index: 1;
+}
+
+.ambientDotWave {
+  position: fixed;
+  inset: 0;
+  z-index: 0 !important;
+  pointer-events: none;
+  background-image: radial-gradient(rgba(136, 101, 255, 0.45) 1.45px, transparent 1.45px);
+  background-size: var(--dot-spacing, 22px) var(--dot-spacing, 22px);
+  opacity: 0.75;
+  -webkit-mask-image: linear-gradient(125deg, transparent 18%, rgba(0, 0, 0, 0.85) 50%, transparent 82%);
+  mask-image: linear-gradient(125deg, transparent 18%, rgba(0, 0, 0, 0.85) 50%, transparent 82%);
+  -webkit-mask-size: 220% 220%;
+  mask-size: 220% 220%;
+  animation: dotWaveSweep 9s ease-in-out infinite alternate;
+}
+
+.cursorDotSpotlight {
+  position: fixed;
+  inset: 0;
+  z-index: 0 !important;
+  pointer-events: none;
+  background-image: radial-gradient(var(--dot-color, rgba(136, 101, 255, 0.92)) var(--dot-size, 1.9px), transparent var(--dot-size, 1.9px));
+  background-size: var(--dot-spacing, 22px) var(--dot-spacing, 22px);
+  opacity: var(--spot-opacity);
+  transition: opacity 0.2s ease;
+  -webkit-mask-image: radial-gradient(circle var(--spot-radius, 220px) at var(--mx) var(--my), #000 0%, rgba(0, 0, 0, 0.65) 55%, transparent 100%);
+  mask-image: radial-gradient(circle var(--spot-radius, 220px) at var(--mx) var(--my), #000 0%, rgba(0, 0, 0, 0.5) 50%, transparent 100%);
+}
+
+@keyframes dotWaveSweep {
+  0% {
+    -webkit-mask-position: 0% 0%;
+    mask-position: 0% 0%;
+  }
+  100% {
+    -webkit-mask-position: 100% 100%;
+    mask-position: 100% 100%;
+  }
+}
+
+/* Vertical Section 1: Hero & 3D Stage */
+.heroSection {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 60px 4px;
+  box-sizing: border-box;
+  gap: 28px;
+}
+
+.heroLeft {
+  max-width: 470px;
+  padding-top: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.brandTitle {
+  font-size: 3rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  margin: 0;
+  color: #181425;
+}
+
+.brandSubtitle {
+  font-size: 1.15rem;
+  color: #4f4666;
+  margin: 0;
+}
+
+.authButtonGroup {
+  display: flex;
+  gap: 12px;
+  margin-top: 6px;
+}
+
+.actionButton {
+  padding: 11px 24px;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  border-radius: 6px;
+  border: 1.5px solid #8865FF;
+  transition: transform 0.18s ease, box-shadow 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+}
+
+.actionButton:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 18px rgba(136, 101, 255, 0.2);
+}
+
+.actionButton:active {
+  transform: translateY(1px) scale(0.98);
+  box-shadow: none;
+}
+
+.actionButtonPrimary {
+  background-color: #8865FF;
+  color: #ffffff;
+}
+
+.actionButtonSecondary {
+  background-color: #FFDAC0;
+  border-color: #FF6FA5;
+  color: #181425;
+}
+
+.quoteSlot {
+  margin-top: 10px;
+  padding-left: 12px;
+  border-left: 3px solid #FF6FA5;
+  font-style: italic;
+  font-size: 0.94rem;
+  color: #4f4666;
+}
+
+.heroRight {
+  flex: 1;
+  max-width: 580px;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  position: relative;
+}
+
+.modelHintBadge {
+  position: absolute;
+  top: 18px;
+  right: 16px;
+  z-index: 4;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #3a2f4d;
+  background-color: rgba(252, 251, 254, 0.9);
+  border: 1px solid rgba(136, 101, 255, 0.35);
+  box-shadow: 0 4px 12px rgba(24, 20, 37, 0.06);
+  pointer-events: none;
+  opacity: 1;
+  transform: translateY(0);
+  transition: opacity 0.28s ease, transform 0.28s ease;
+}
+
+.modelHintHidden {
+  opacity: 0;
+  transform: translateY(-4px);
+}
+
+.landingModelRight {
+  width: 100%;
+  margin-top: -28px;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+}
+
+/* Vertical Section 2: Floating Horizontal Feature Showcase */
+.showcaseSection {
+  padding: 0 24px 28px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.showcaseStage {
+  width: 100%;
+  max-width: 1360px;
+  height: 280px;
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  touch-action: pan-y pinch-zoom;
+  overscroll-behavior: none;
+  user-select: none;
+}
+
+/* Larger frameless floating feature item (header -> info -> curved line) */
+.featureCard {
+  position: absolute;
+  width: 450px;
+  max-width: 92vw;
+  padding: 16px 24px;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  text-align: center;
+  box-sizing: border-box;
+  cursor: pointer;
+  outline: none;
+  transition:
+    transform 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.3s ease,
+    filter 0.3s ease;
+}
+
+.cardCenter {
+  transform: translate3d(0, 0, 0) scale(1.05);
+  z-index: 3;
+  opacity: 1;
+  filter: none;
+}
+
+/* Nearly level with center—only slightly lower */
+.cardLeft {
+  transform: translate3d(-415px, 6px, 0) scale(0.8);
+  z-index: 1;
+  opacity: 0.38;
+  filter: brightness(0.72);
+}
+
+.cardRight {
+  transform: translate3d(415px, 6px, 0) scale(0.8);
+  z-index: 1;
+  opacity: 0.38;
+  filter: brightness(0.72);
+}
+
+.cardHidden {
+  transform: translate3d(0, 12px, 0) scale(0.8);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.cardTitle {
+  font-size: 1.65rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  margin: 0 0 10px 0;
+  line-height: 1.2;
+  color: #181425;
+}
+
+.cardLeft .cardTitle,
+.cardRight .cardTitle {
+  color: #3a2f4d;
+}
+
+.cardDescription {
+  font-size: 1.05rem;
+  color: #4f4666;
+  line-height: 1.55;
+  margin: 0 auto 12px;
+  max-width: 440px;
+}
+
+.curveUnderline {
+  width: 220px;
+  height: 16px;
+  margin: 0 auto 10px;
+  display: block;
+}
+
+.curveUnderlinePath {
+  fill: none;
+  stroke: #FF6FA5;
+  stroke-width: 2.8;
+  stroke-linecap: round;
+  stroke-dasharray: 180;
+  stroke-dashoffset: 60;
+  transition: stroke-dashoffset 0.45s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.25s ease;
+}
+
+.cardCenter .curveUnderlinePath {
+  stroke: #8865FF;
+  stroke-dashoffset: 0;
+}
+
+.cardActionHint {
+  display: inline-block;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #8865FF;
+  border-bottom: 1.5px solid #FB9EC4;
+  padding-bottom: 2px;
+}
+
+.carouselDots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.dotButton {
+  width: 9px;
+  height: 9px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background-color: rgba(79, 70, 102, 0.25);
+  cursor: pointer;
+  transition: width 0.25s ease, background-color 0.25s ease;
+}
+
+.dotButton:hover {
+  background-color: rgba(136, 101, 255, 0.55);
+}
+
+.dotActive {
+  width: 24px;
+  background-color: #8865FF;
+}
+
+/* Vertical Section 3: Translucent Cohesive Footer */
+.landingFooter {
+  margin-top: auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 60px;
+  font-size: 0.84rem;
+  color: #4f4666;
+  background-color: rgba(252, 251, 254, 0.85);
+  border-top: 1px solid rgba(136, 101, 255, 0.2);
+}
+
+.landingFooterLinks {
+  display: flex;
+  gap: 18px;
+}
+
+.footerLink {
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.footerLink:hover {
+  color: #181425;
+  text-decoration: underline;
+}
+
+@media (max-width: 960px) {
+  .ambientDotWave,
+  .cursorDotSpotlight {
+    display: none;
+  }
+
+  .heroSection {
+    flex-direction: column;
+    padding: 12px 20px 4px;
+  }
+
+  .heroLeft {
+    padding-top: 16px;
+  }
+
+  .modelHintBadge {
+    top: 8px;
+    right: 8px;
+  }
+
+  .featureCard {
+    width: 400px;
+  }
+
+  .cardLeft {
+    transform: translate3d(-240px, 8px, 0) scale(0.84);
+  }
+
+  .cardRight {
+    transform: translate3d(240px, 8px, 0) scale(0.84);
+  }
+
+  .landingFooter {
+    flex-direction: column;
+    gap: 10px;
+    padding: 16px 20px;
+    text-align: center;
+  }
+}

@@ -22,6 +22,8 @@ function Routine({
   const [targetCopyDay, setTargetCopyDay] = useState(null)
   const [isEditingName, setIsEditingName] = useState(false)
   const [tempName, setTempName] = useState('')
+  const [showClearModal, setShowClearModal] = useState(false)
+  const [showCopyConfirmModal, setShowCopyConfirmModal] = useState(false)
 
   const currentExercises =
     selectedDay && workout && workout[selectedDay] ? workout[selectedDay] : []
@@ -40,34 +42,33 @@ function Routine({
 
   const handleClear = () => {
     if (!selectedDay) return
-    const currentName = dayNames[selectedDay] || `Day ${selectedDay}`
-    const confirmed = window.confirm(
-      `Are you sure you want to clear all exercises from ${currentName}?`
-    )
-    if (confirmed) {
-      clearDayRoutine(selectedDay)
-    }
+    setShowClearModal(true)
+  }
+
+  const handleConfirmClear = () => {
+    if (!selectedDay) return
+    clearDayRoutine(selectedDay)
+    setShowClearModal(false)
   }
 
   const handleOpenCopyModal = () => {
     if (!selectedDay) return
     const firstOtherDay = [1, 2, 3, 4, 5, 6, 7].find((d) => d !== selectedDay)
     setTargetCopyDay(firstOtherDay || 1)
+    setShowCopyConfirmModal(false)
     setShowCopyModal(true)
   }
 
   const handleConfirmCopy = () => {
     if (!targetCopyDay || targetCopyDay === selectedDay) return
-    const fromName = dayNames[selectedDay] || `Day ${selectedDay}`
-    const toName = dayNames[targetCopyDay] || `Day ${targetCopyDay}`
+    setShowCopyConfirmModal(true)
+  }
 
-    const confirmed = window.confirm(
-      `Copy ${fromName} to ${toName}? This will overwrite ${toName}.`
-    )
-    if (confirmed) {
-      copyDayRoutine(selectedDay, targetCopyDay)
-      setShowCopyModal(false)
-    }
+  const handleExecuteCopy = () => {
+    if (!targetCopyDay || targetCopyDay === selectedDay) return
+    copyDayRoutine(selectedDay, targetCopyDay)
+    setShowCopyConfirmModal(false)
+    setShowCopyModal(false)
   }
 
   const handleStartEditing = () => {
@@ -79,6 +80,9 @@ function Routine({
     updateDayName(selectedDay, tempName)
     setIsEditingName(false)
   }
+
+  const selectedDayLabel = selectedDay ? (dayNames[selectedDay] || `Day ${selectedDay}`) : ''
+  const targetDayLabel = targetCopyDay ? (dayNames[targetCopyDay] || `Day ${targetCopyDay}`) : ''
 
   return (
     <section 
@@ -341,27 +345,126 @@ function Routine({
                     className={`copy-day-option ${
                       targetCopyDay === day ? 'selected' : ''
                     }`}
-                    onClick={() => setTargetCopyDay(day)}
+                    onClick={() => {
+                      setTargetCopyDay(day)
+                      setShowCopyConfirmModal(false)
+                    }}
                   >
                     {dayNames[day] || `Day ${day}`}
                   </button>
                 ))}
             </div>
 
-            <div className="copy-modal-actions">
+            {showCopyConfirmModal ? (
+              <div style={{ marginTop: '16px', paddingTop: '14px', borderTop: '1px solid var(--app-card-border, #e2e8f0)' }}>
+                <p style={{ margin: '0 0 12px 0', fontSize: '14px', fontWeight: 600 }}>
+                  Copy {selectedDayLabel} to {targetDayLabel}? This will overwrite {targetDayLabel}.
+                </p>
+                <div className="copy-modal-actions">
+                  <button
+                    type="button"
+                    className="copy-confirm-button"
+                    onClick={handleExecuteCopy}
+                  >
+                    Confirm Copy
+                  </button>
+                  <button
+                    type="button"
+                    className="copy-cancel-button"
+                    onClick={() => setShowCopyConfirmModal(false)}
+                  >
+                    Back
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="copy-modal-actions">
+                <button
+                  type="button"
+                  className="copy-confirm-button"
+                  onClick={handleConfirmCopy}
+                >
+                  Copy to {dayNames[targetCopyDay] || `Day ${targetCopyDay}`}
+                </button>
+                <button
+                  type="button"
+                  className="copy-cancel-button"
+                  onClick={() => {
+                    setShowCopyConfirmModal(false)
+                    setShowCopyModal(false)
+                  }}
+                >
+                  Cancel
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Clear Day Confirmation Modal */}
+      {showClearModal && selectedDay !== null && (
+        <div
+          className="assignment-panel"
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(0, 0, 0, 0.55)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 1000,
+            padding: '16px'
+          }}
+        >
+          <div
+            className="assignment-content"
+            style={{
+              background: 'var(--app-card-bg)',
+              color: 'var(--app-text)',
+              border: '1px solid var(--app-card-border)',
+              borderRadius: '14px',
+              padding: '24px',
+              maxWidth: '420px',
+              width: '100%'
+            }}
+          >
+            <h3 style={{ margin: '0 0 8px 0', fontSize: '18px', fontWeight: 800 }}>
+              Clear {selectedDayLabel}?
+            </h3>
+            <p style={{ margin: '0 0 20px 0', fontSize: '14px', color: 'var(--app-text-muted)' }}>
+              Are you sure you want to clear all exercises from {selectedDayLabel}?
+            </p>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
               <button
                 type="button"
-                className="copy-confirm-button"
-                onClick={handleConfirmCopy}
+                onClick={() => setShowClearModal(false)}
+                style={{
+                  background: 'transparent',
+                  color: 'var(--app-text)',
+                  border: '1px solid var(--app-card-border)',
+                  borderRadius: '8px',
+                  padding: '9px 16px',
+                  fontWeight: 600,
+                  cursor: 'pointer'
+                }}
               >
-                Copy to {dayNames[targetCopyDay] || `Day ${targetCopyDay}`}
+                Cancel
               </button>
               <button
                 type="button"
-                className="copy-cancel-button"
-                onClick={() => setShowCopyModal(false)}
+                onClick={handleConfirmClear}
+                style={{
+                  background: '#dc2626',
+                  color: '#ffffff',
+                  border: 'none',
+                  borderRadius: '8px',
+                  padding: '9px 18px',
+                  fontWeight: 700,
+                  cursor: 'pointer'
+                }}
               >
-                Cancel
+                Clear Day
               </button>
             </div>
           </div>

@@ -146,7 +146,8 @@ export default function ModelMannequin({
   hoveredMuscle, 
   onHoverMuscle, 
   onSelectMuscle, 
-  showcaseMode = false 
+  showcaseMode = false,
+  modelScale = 0.09
 }) {
   const { scene } = useGLTF('/models/mannequin.glb')
   const groupRef = useRef()
@@ -176,7 +177,7 @@ export default function ModelMannequin({
       <Center>
         <primitive
           object={scene}
-          scale={0.09}
+          scale={modelScale}
           rotation={[0, Math.PI, 0]}
         />
       </Center>

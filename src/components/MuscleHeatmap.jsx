@@ -120,9 +120,9 @@ export default function MuscleHeatmap({ history = [], onSelectMuscle, showcaseMo
     <div className="floating-recovery-wrapper">
       <div className="canvas-frameless-container">
         <Canvas
-          camera={{ position: [0, 0, 2.1], fov: 45 }}
+          camera={{ position: [0, 0, showcaseMode ? 2.35 : 2.1], fov: 45 }}
           gl={{ alpha: true, antialias: true }}
-          style={{ width: '100%', height: '700px', background: 'transparent' }}
+          style={{ width: '100%', height: showcaseMode ? '720px' : '700px', background: 'transparent' }}
         >
           <ambientLight intensity={1.2} />
           <directionalLight position={[4, 6, 4]} intensity={2.2} />
@@ -136,6 +136,7 @@ export default function MuscleHeatmap({ history = [], onSelectMuscle, showcaseMo
               onHoverMuscle={setHoveredMuscle}
               onSelectMuscle={onSelectMuscle}
               showcaseMode={showcaseMode}
+              modelScale={0.09}
             />
           </Suspense>
 
@@ -150,7 +151,6 @@ export default function MuscleHeatmap({ history = [], onSelectMuscle, showcaseMo
         </Canvas>
       </div>
 
-      {/* Render recovery legend badge only when not in showcase mode */}
       {!showcaseMode && (
         <div className="centered-legend-badge">
           <div className="legend-item">
