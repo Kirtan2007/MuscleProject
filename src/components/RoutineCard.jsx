@@ -121,6 +121,7 @@ function RoutineCard({
               <div className="input-with-unit">
                 <input
                   type="number"
+                  inputMode="numeric"
                   min="0"
                   value={set.reps !== undefined ? set.reps : 0}
                   onFocus={() => handleFocus(index, 'reps', set.reps)}
@@ -136,7 +137,9 @@ function RoutineCard({
               <div className="input-with-unit">
                 <input
                   type="number"
+                  inputMode="decimal"
                   min="0"
+                  step="any"
                   value={set.weight !== undefined ? set.weight : 0}
                   onFocus={() => handleFocus(index, 'weight', set.weight)}
                   onBlur={() => handleBlur(index, 'weight', set.weight)}

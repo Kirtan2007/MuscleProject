@@ -367,7 +367,6 @@
 }
 
 @media (max-width: 960px) {
-  .ambientDotWave,
   .cursorDotSpotlight {
     display: none;
   }
@@ -403,5 +402,120 @@
     gap: 10px;
     padding: 16px 20px;
     text-align: center;
+  }
+}
+
+@media (max-width: 768px) {
+  .landingContainer {
+    height: 100dvh;
+    min-height: 100dvh;
+    max-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    overflow-x: hidden;
+    overflow-y: scroll;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: contain;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(136, 101, 255, 0.55) transparent;
+    background-color: #fcfbfe;
+    background-image: radial-gradient(rgba(136, 101, 255, 0.22) 1.25px, transparent 1.25px);
+    background-size: 20px 20px;
+  }
+
+  .landingContainer::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  .landingContainer::-webkit-scrollbar-track {
+    background: rgba(136, 101, 255, 0.06);
+  }
+
+  .landingContainer::-webkit-scrollbar-thumb {
+    background: rgba(136, 101, 255, 0.55);
+    border-radius: 999px;
+  }
+
+  .landingContainer::-webkit-scrollbar-thumb:hover,
+  .landingContainer::-webkit-scrollbar-thumb:active {
+    background: #8865FF;
+  }
+
+  .heroSection {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    padding: 14px 16px 16px;
+    gap: 10px;
+  }
+
+  .heroLeft {
+    padding-top: 4px;
+    width: 100%;
+    max-width: 100%;
+    gap: 8px;
+  }
+
+  .brandTitle {
+    font-size: 2.2rem;
+  }
+
+  .authButtonGroup {
+    width: 100%;
+  }
+
+  .actionButton {
+    flex: 1;
+    padding: 11px 16px;
+    text-align: center;
+  }
+
+  .heroRight {
+    width: 100%;
+    max-width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .landingModelRight {
+    margin-top: 0;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .landingModelRight canvas {
+    touch-action: pan-y !important;
+  }
+
+  .landingFooter {
+    position: static;
+    flex-shrink: 0;
+    margin-top: auto;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 14px 16px;
+    background-color: #fcfbfe;
+    border-top: 1px solid rgba(136, 101, 255, 0.2);
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .landingFooterLinks {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+  }
+
+  .ambientDotWave {
+    background-image: radial-gradient(rgba(136, 101, 255, 0.56) 1.7px, transparent 1.7px);
+    background-size: 18px 18px;
+    opacity: 0.68;
+    -webkit-mask-image: linear-gradient(122deg, transparent 12%, rgba(0, 0, 0, 0.88) 50%, transparent 88%);
+    mask-image: linear-gradient(122deg, transparent 12%, rgba(0, 0, 0, 0.88) 50%, transparent 88%);
+    animation: dotWaveSweep 5.5s ease-in-out infinite alternate;
   }
 }

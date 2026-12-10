@@ -62,7 +62,8 @@ function ExerciseList({
         <input
           ref={searchInputRef}
           type="text"
-          placeholder="Search by name, equipment, or muscle (Press '/' to focus)..."
+          className="exercise-search-input"
+          placeholder="Search exercises, equipment, muscle..."
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           style={{ width: '100%', paddingRight: '36px' }}

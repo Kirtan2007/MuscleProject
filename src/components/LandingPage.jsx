@@ -41,6 +41,9 @@ const featureBlocks = [
 function LandingPage({ onOpenAuth }) {
   const [activeIndex, setActiveIndex] = useState(0)
   const [hasInteractedWithModel, setHasInteractedWithModel] = useState(false)
+  const [isMobile, setIsMobile] = useState(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(max-width: 768px)').matches : false
+  )
   const containerRef = useRef(null)
   const stageRef = useRef(null)
   const dragStartX = useRef(null)
@@ -51,6 +54,14 @@ function LandingPage({ onOpenAuth }) {
   const todayQuote = dailyQuotes[new Date().getDate() % dailyQuotes.length]
   const totalFeatures = featureBlocks.length
 
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 768px)')
+    const handleChange = (e) => setIsMobile(e.matches)
+    setIsMobile(mq.matches)
+    mq.addEventListener('change', handleChange)
+    return () => mq.removeEventListener('change', handleChange)
+  }, [])
+
   const goPrev = () => {
     setActiveIndex((prev) => (prev - 1 + totalFeatures) % totalFeatures)
   }
@@ -60,6 +71,7 @@ function LandingPage({ onOpenAuth }) {
   }
 
   useEffect(() => {
+    if (isMobile) return
     const stageEl = stageRef.current
     if (!stageEl) return
 
@@ -94,19 +106,19 @@ function LandingPage({ onOpenAuth }) {
 
     stageEl.addEventListener('wheel', onWheel, { passive: false })
     return () => stageEl.removeEventListener('wheel', onWheel)
-  }, [totalFeatures])
+  }, [totalFeatures, isMobile])
 
   const handleContainerPointerMove = (e) => {
+    if (isMobile) return
     const el = containerRef.current
     if (!el) return
     const rect = el.getBoundingClientRect()
 
-    // 👇 Tweak these test values freely while testing
-    const spotRadiusPx = 120      // try 140, 220, 320
-    const spotStrength = 1        // try 0.5 to 1
-    const dotSizePx = '2.7px'     // try '1.5px', '2.2px', '3px'
-    const dotAlpha = 0.92         // try 0.5 to 1.0
-    const dotSpacingPx = 16       // smaller = more dots on screen (try 14, 16, 18, 22)
+    const spotRadiusPx = 120
+    const spotStrength = 1
+    const dotSizePx = '2.7px'
+    const dotAlpha = 0.92
+    const dotSpacingPx = 16
 
     el.style.setProperty('--mx', `${e.clientX - rect.left}px`)
     el.style.setProperty('--my', `${e.clientY - rect.top}px`)
@@ -118,6 +130,7 @@ function LandingPage({ onOpenAuth }) {
   }
 
   const handleContainerPointerLeave = () => {
+    if (isMobile) return
     const el = containerRef.current
     if (!el) return
     el.style.setProperty('--spot-opacity', '0')
@@ -172,7 +185,9 @@ function LandingPage({ onOpenAuth }) {
       onPointerLeave={handleContainerPointerLeave}
     >
       <div className={styles.ambientDotWave} aria-hidden="true" />
-      <div className={styles.cursorDotSpotlight} aria-hidden="true" />
+      {!isMobile && (
+        <div className={styles.cursorDotSpotlight} aria-hidden="true" />
+      )}
 
       <section className={styles.heroSection}>
         <div className={styles.heroLeft}>
@@ -196,7 +211,7 @@ function LandingPage({ onOpenAuth }) {
             </button>
           </div>
 
-          <p className={styles.quoteSlot}>"{todayQuote}"</p>
+          {!isMobile && <p className={styles.quoteSlot}>"{todayQuote}"</p>}
         </div>
 
         <div
@@ -221,71 +236,73 @@ function LandingPage({ onOpenAuth }) {
         </div>
       </section>
 
-      <section className={styles.showcaseSection} aria-label="App features">
-        <div
-          ref={stageRef}
-          className={styles.showcaseStage}
-          onPointerDown={(e) => handleDragStart(e.clientX)}
-          onPointerMove={(e) => handleDragMove(e.clientX)}
-          onPointerUp={(e) => handleDragEnd(e.clientX)}
-          onPointerCancel={() => { dragStartX.current = null }}
-          onTouchStart={(e) => handleDragStart(e.touches[0].clientX)}
-          onTouchMove={(e) => handleDragMove(e.touches[0].clientX)}
-          onTouchEnd={(e) => handleDragEnd(e.changedTouches[0].clientX)}
-        >
-          {featureBlocks.map((block, index) => {
-            const isCenter = index === activeIndex
-            return (
-              <div
-                key={block.title}
-                role="button"
-                tabIndex={0}
-                onClick={() => handleFeatureClick(index)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault()
-                    handleFeatureClick(index)
-                  }
-                }}
-                className={`${styles.featureCard} ${getCardSlotClass(index)}`}
-              >
-                <h3 className={styles.cardTitle}>{block.title}</h3>
-                <p className={styles.cardDescription}>{block.description}</p>
-                <svg
-                  className={styles.curveUnderline}
-                  viewBox="0 0 180 14"
-                  aria-hidden="true"
+      {!isMobile && (
+        <section className={styles.showcaseSection} aria-label="App features">
+          <div
+            ref={stageRef}
+            className={styles.showcaseStage}
+            onPointerDown={(e) => handleDragStart(e.clientX)}
+            onPointerMove={(e) => handleDragMove(e.clientX)}
+            onPointerUp={(e) => handleDragEnd(e.clientX)}
+            onPointerCancel={() => { dragStartX.current = null }}
+            onTouchStart={(e) => handleDragStart(e.touches[0].clientX)}
+            onTouchMove={(e) => handleDragMove(e.touches[0].clientX)}
+            onTouchEnd={(e) => handleDragEnd(e.changedTouches[0].clientX)}
+          >
+            {featureBlocks.map((block, index) => {
+              const isCenter = index === activeIndex
+              return (
+                <div
+                  key={block.title}
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => handleFeatureClick(index)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault()
+                      handleFeatureClick(index)
+                    }
+                  }}
+                  className={`${styles.featureCard} ${getCardSlotClass(index)}`}
                 >
-                  <path
-                    className={styles.curveUnderlinePath}
-                    d="M 10 3 Q 90 13 170 3"
-                  />
-                </svg>
-                {isCenter && (
-                  <span className={styles.cardActionHint}>Click to sign up & start →</span>
-                )}
-              </div>
-            )
-          })}
-        </div>
+                  <h3 className={styles.cardTitle}>{block.title}</h3>
+                  <p className={styles.cardDescription}>{block.description}</p>
+                  <svg
+                    className={styles.curveUnderline}
+                    viewBox="0 0 180 14"
+                    aria-hidden="true"
+                  >
+                    <path
+                      className={styles.curveUnderlinePath}
+                      d="M 10 3 Q 90 13 170 3"
+                    />
+                  </svg>
+                  {isCenter && (
+                    <span className={styles.cardActionHint}>Click to sign up & start →</span>
+                  )}
+                </div>
+              )
+            })}
+          </div>
 
-        <div className={styles.carouselDots} role="tablist" aria-label="Feature slides">
-          {featureBlocks.map((block, index) => {
-            const isActive = index === activeIndex
-            return (
-              <button
-                key={block.title}
-                type="button"
-                role="tab"
-                aria-selected={isActive}
-                aria-label={`Show ${block.title}`}
-                className={`${styles.dotButton} ${isActive ? styles.dotActive : ''}`}
-                onClick={() => setActiveIndex(index)}
-              />
-            )
-          })}
-        </div>
-      </section>
+          <div className={styles.carouselDots} role="tablist" aria-label="Feature slides">
+            {featureBlocks.map((block, index) => {
+              const isActive = index === activeIndex
+              return (
+                <button
+                  key={block.title}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  aria-label={`Show ${block.title}`}
+                  className={`${styles.dotButton} ${isActive ? styles.dotActive : ''}`}
+                  onClick={() => setActiveIndex(index)}
+                />
+              )
+            })}
+          </div>
+        </section>
+      )}
 
       <footer className={styles.landingFooter}>
         <div>© 2026 MuscleProject. All rights reserved.</div>

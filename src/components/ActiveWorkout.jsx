@@ -4,7 +4,6 @@ export default function ActiveWorkout({ activeWorkout, onCancelWorkout, onFinish
   const [session, setSession] = useState(activeWorkout);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
 
-  // Timer starts the moment this component mounts
   useEffect(() => {
     const timer = setInterval(() => {
       setElapsedSeconds((prev) => prev + 1);
@@ -13,7 +12,6 @@ export default function ActiveWorkout({ activeWorkout, onCancelWorkout, onFinish
     return () => clearInterval(timer);
   }, []);
 
-  // Format seconds into HH:MM:SS
   const formatTimer = (totalSecs) => {
     const hours = Math.floor(totalSecs / 3600);
     const minutes = Math.floor((totalSecs % 3600) / 60);
@@ -25,7 +23,6 @@ export default function ActiveWorkout({ activeWorkout, onCancelWorkout, onFinish
 
   if (!session) return null;
 
-  // Toggle set completion
   const handleToggleSet = (exerciseIndex, setIndex) => {
     setSession((prev) => {
       const updatedExercises = prev.exercises.map((ex, eIdx) => {
@@ -43,7 +40,6 @@ export default function ActiveWorkout({ activeWorkout, onCancelWorkout, onFinish
     });
   };
 
-  // In-session rep or weight edits
   const handleUpdateSetField = (exerciseIndex, setIndex, field, value) => {
     setSession((prev) => {
       const updatedExercises = prev.exercises.map((ex, eIdx) => {
@@ -80,9 +76,9 @@ export default function ActiveWorkout({ activeWorkout, onCancelWorkout, onFinish
             Started: {new Date(session.startTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
           </p>
         </div>
-        <button 
-          type="button" 
-          className="btn-cancel-workout" 
+        <button
+          type="button"
+          className="btn-cancel-workout"
           onClick={onCancelWorkout}
         >
           Discard
@@ -97,7 +93,6 @@ export default function ActiveWorkout({ activeWorkout, onCancelWorkout, onFinish
               <span className="active-muscle-tag">{exercise.muscle}</span>
             </div>
 
-            {/* Reps on left, KG on right */}
             <div className="active-set-labels">
               <span>SET</span>
               <span>REPS</span>
@@ -107,15 +102,17 @@ export default function ActiveWorkout({ activeWorkout, onCancelWorkout, onFinish
 
             <div className="active-set-list">
               {exercise.sets.map((set, setIndex) => (
-                <div 
-                  key={setIndex} 
+                <div
+                  key={setIndex}
                   className={`active-set-row ${set.completed ? 'set-completed' : ''}`}
                 >
                   <span className="set-number-label">{setIndex + 1}</span>
 
                   <input
                     type="number"
+                    inputMode="numeric"
                     min="0"
+                    className="active-set-input"
                     value={set.reps === 0 ? '' : set.reps}
                     placeholder="0"
                     onFocus={(e) => e.target.select()}
@@ -132,8 +129,10 @@ export default function ActiveWorkout({ activeWorkout, onCancelWorkout, onFinish
 
                   <input
                     type="number"
+                    inputMode="decimal"
                     min="0"
                     step="any"
+                    className="active-set-input"
                     value={set.weight === 0 ? '' : set.weight}
                     placeholder="0"
                     onFocus={(e) => e.target.select()}
@@ -164,9 +163,9 @@ export default function ActiveWorkout({ activeWorkout, onCancelWorkout, onFinish
       </main>
 
       <footer className="active-workout-footer">
-        <button 
-          type="button" 
-          className="btn-finish-workout" 
+        <button
+          type="button"
+          className="btn-finish-workout"
           onClick={handleFinish}
         >
           ✓ Finish Workout

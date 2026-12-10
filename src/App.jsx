@@ -11,18 +11,25 @@ import Analytics from './components/Analytics'
 import { mapBeaconToGraphMuscle } from './data/muscleMapping'
 import SplitsSection from './components/SplitsSection'
 import LandingPage from './components/LandingPage'
-import { 
-  fetchUserRoutines, 
-  saveUserRoutineDay, 
-  fetchUserHistory, 
-  logCompletedWorkout 
+import {
+  fetchUserRoutines,
+  saveUserRoutineDay,
+  fetchUserHistory,
+  logCompletedWorkout
 } from './lib/workoutService'
 import { supabase } from './lib/supabaseClient'
 import './App.css'
 
 function App() {
+  const [isMobile, setIsMobile] = useState(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(max-width: 768px)').matches : false
+  )
   const [selectedMuscle, setSelectedMuscle] = useState('All')
-  const [activeSection, setActiveSection] = useState(null)
+  const [activeSection, setActiveSection] = useState(() =>
+    typeof window !== 'undefined' && window.matchMedia('(max-width: 768px)').matches
+      ? 'routine'
+      : null
+  )
   const [searchQuery, setSearchQuery] = useState('')
   const [activeWorkout, setActiveWorkout] = useState(null)
   const [routineSnapshot, setRoutineSnapshot] = useState(null)
@@ -41,8 +48,24 @@ function App() {
   const [showLogoutModal, setShowLogoutModal] = useState(false)
 
   const [theme, setTheme] = useState(() => {
-    return localStorage.getItem('muscleproject_theme') || 'light'
+    return localStorage.getItem('muscleproject_theme') || 'dark'
   })
+
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 768px)')
+    const handleViewportChange = (e) => {
+      const mobile = e.matches
+      setIsMobile(mobile)
+      if (mobile) {
+        setActiveSection((prev) =>
+          prev === 'analytics' || prev === 'splits' || prev === null ? 'routine' : prev
+        )
+      }
+    }
+    setIsMobile(mq.matches)
+    mq.addEventListener('change', handleViewportChange)
+    return () => mq.removeEventListener('change', handleViewportChange)
+  }, [])
 
   const toggleTheme = () => {
     setTheme((prev) => {
@@ -65,7 +88,7 @@ function App() {
   }
 
   const handleBackToModel = () => {
-    setActiveSection(null)
+    setActiveSection(isMobile ? 'routine' : null)
     setFromModelDrilldown(false)
   }
 
@@ -86,12 +109,16 @@ function App() {
     setPendingDeleteSessionId(null)
     setShowCancelWorkoutModal(false)
     setWorkoutSummaryModal(null)
-    setActiveSection(null)
+    setActiveSection(isMobile ? 'routine' : null)
     setActiveWorkout(null)
   }
 
   const handleNavClick = (section) => {
-    setActiveSection((prev) => (prev === section ? null : section))
+    if (isMobile) {
+      setActiveSection(section)
+    } else {
+      setActiveSection((prev) => (prev === section ? null : section))
+    }
     setRoutineAddMode(false)
     setFromModelDrilldown(false)
   }
@@ -431,7 +458,7 @@ function App() {
     setRoutineSnapshot(null)
     setRoutineAddMode(false)
     setActiveSection('routine')
-  } 
+  }
 
   const handleExerciseFromRoutine = (exercise) => {
     if (selectedDay !== null) {
@@ -632,6 +659,11 @@ function App() {
     )
   }
 
+  const effectiveSection =
+    isMobile && (activeSection === null || activeSection === 'analytics' || activeSection === 'splits')
+      ? 'routine'
+      : activeSection
+
   return (
     <div className="app" data-theme={theme}>
       <div className="app-topbar">
@@ -639,15 +671,15 @@ function App() {
           <h1
             className="title"
             onClick={() => {
-              setActiveSection(null)
+              setActiveSection(isMobile ? 'routine' : null)
               setRoutineAddMode(false)
             }}
             style={{ cursor: 'pointer', userSelect: 'none' }}
-            title="Back to Dashboard"
+            title={isMobile ? 'Go to Routine' : 'Back to Dashboard'}
           >
             MuscleProject
           </h1>
-          <p className="subtitle">Your personal workout tracker</p>
+          {!isMobile && <p className="subtitle">Your personal workout tracker</p>}
         </div>
 
         <div className="app-utility-actions">
@@ -667,7 +699,7 @@ function App() {
               onClick={() => setShowLogoutModal(true)}
               title={user.email}
             >
-              Log Out ({user.email.split('@')[0]})
+              {isMobile ? 'Log Out' : `Log Out (${user.email.split('@')[0]})`}
             </button>
           ) : (
             <button
@@ -683,51 +715,55 @@ function App() {
 
       <div className="section-navigation">
         <button
-          className={activeSection === 'selector' ? 'active-section' : ''}
+          className={effectiveSection === 'selector' ? 'active-section' : ''}
           onClick={() => handleNavClick('selector')}
         >
           Exercise Selector
         </button>
 
         <button
-          className={activeSection === 'routine' ? 'active-section' : ''}
+          className={effectiveSection === 'routine' ? 'active-section' : ''}
           onClick={() => handleNavClick('routine')}
         >
           Routine
         </button>
 
         <button
-          className={activeSection === 'history' ? 'active-section' : ''}
+          className={effectiveSection === 'history' ? 'active-section' : ''}
           onClick={() => handleNavClick('history')}
         >
           History
         </button>
 
-        <button
-          className={activeSection === 'analytics' ? 'active-section' : ''}
-          onClick={() => handleNavClick('analytics')}
-        >
-          Analytics
-        </button>
+        {!isMobile && (
+          <>
+            <button
+              className={effectiveSection === 'analytics' ? 'active-section' : ''}
+              onClick={() => handleNavClick('analytics')}
+            >
+              Analytics
+            </button>
 
-        <button
-          className={activeSection === 'splits' ? 'active-section' : ''}
-          onClick={() => handleNavClick('splits')}
-        >
-          Splits
-        </button>
+            <button
+              className={effectiveSection === 'splits' ? 'active-section' : ''}
+              onClick={() => handleNavClick('splits')}
+            >
+              Splits
+            </button>
+          </>
+        )}
       </div>
 
-      {activeSection === null && (
+      {!isMobile && effectiveSection === null && (
         <section className="dashboard-section">
-          <MuscleHeatmap 
-            history={workoutHistory} 
-            onSelectMuscle={handleMuscleSelectFromModel} 
+          <MuscleHeatmap
+            history={workoutHistory}
+            onSelectMuscle={handleMuscleSelectFromModel}
           />
         </section>
       )}
 
-      {activeSection === 'selector' && (
+      {effectiveSection === 'selector' && (
         <section className="exercise-selector-section">
           <h2>Exercise Selector</h2>
 
@@ -815,7 +851,7 @@ function App() {
         </section>
       )}
 
-      {activeSection === 'routine' && (
+      {effectiveSection === 'routine' && (
         <Routine
           selectedDay={selectedDay}
           setSelectedDay={setSelectedDay}
@@ -831,19 +867,20 @@ function App() {
           updateDayName={updateDayName}
           onStartWorkout={handleStartWorkout}
           reorderDayExercises={reorderDayExercises}
+          isMobile={isMobile}
         />
       )}
 
-      {activeSection === 'history' && (
+      {effectiveSection === 'history' && (
         <WorkoutHistory
           history={workoutHistory}
           onDeleteSession={handleDeleteHistorySession}
         />
       )}
 
-      {activeSection === 'analytics' && (
-        <Analytics 
-          history={workoutHistory} 
+      {!isMobile && effectiveSection === 'analytics' && (
+        <Analytics
+          history={workoutHistory}
           workout={workout}
           targetMuscle={targetAnalyticsMuscle}
           showBackToModel={fromModelDrilldown}
@@ -851,8 +888,8 @@ function App() {
         />
       )}
 
-      {activeSection === 'splits' && (
-        <SplitsSection 
+      {!isMobile && effectiveSection === 'splits' && (
+        <SplitsSection
           workout={workout}
           setWorkout={setWorkout}
           setDayNames={setDayNames}
@@ -860,7 +897,6 @@ function App() {
         />
       )}
 
-      {/* Logout Confirmation Modal */}
       {showLogoutModal && (
         <div
           className="assignment-panel"
@@ -929,7 +965,6 @@ function App() {
         </div>
       )}
 
-      {/* Delete History Session Confirmation Modal */}
       {pendingDeleteSessionId !== null && (
         <div
           className="assignment-panel"
@@ -998,7 +1033,6 @@ function App() {
         </div>
       )}
 
-      {/* Workout Completed Summary Modal */}
       {workoutSummaryModal && (
         <div
           className="assignment-panel"

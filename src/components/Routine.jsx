@@ -16,7 +16,8 @@ function Routine({
   dayNames,
   updateDayName,
   onStartWorkout,
-  reorderDayExercises
+  reorderDayExercises,
+  isMobile = false
 }) {
   const [showCopyModal, setShowCopyModal] = useState(false)
   const [targetCopyDay, setTargetCopyDay] = useState(null)
@@ -28,7 +29,6 @@ function Routine({
   const currentExercises =
     selectedDay && workout && workout[selectedDay] ? workout[selectedDay] : []
 
-  // Move exercise up or down in the sequence
   const handleMoveExercise = (index, direction) => {
     const newIndex = index + direction
     if (newIndex < 0 || newIndex >= currentExercises.length) return
@@ -85,27 +85,26 @@ function Routine({
   const targetDayLabel = targetCopyDay ? (dayNames[targetCopyDay] || `Day ${targetCopyDay}`) : ''
 
   return (
-    <section 
+    <section
       className="routine-section"
       style={{
-        minHeight: '520px',
-        paddingBottom: '40px',
+        minHeight: isMobile ? 'auto' : '520px',
+        paddingBottom: isMobile ? '24px' : '40px',
         boxSizing: 'border-box'
       }}
     >
-      <div style={{
-        display: 'grid',
-        gridTemplateColumns: 'minmax(0, 1fr) auto',
-        columnGap: '28px',
-        alignItems: 'start',
-        width: '100%'
-      }}>
-
-        {/* LEFT COLUMN: Wider Routine Content & Exercise Cards */}
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: isMobile ? 'minmax(0, 1fr)' : 'minmax(0, 1fr) auto',
+          columnGap: isMobile ? '0px' : '28px',
+          alignItems: 'start',
+          width: '100%'
+        }}
+      >
         <div style={{ minWidth: 0, width: '100%' }}>
           <h2 style={{ margin: '0 0 16px 0' }}>Routine</h2>
 
-          {/* Day Buttons */}
           <div className="routine-days" style={{ margin: '0 0 20px 0' }}>
             {[1, 2, 3, 4, 5, 6, 7].map((day) => (
               <button
@@ -127,7 +126,6 @@ function Routine({
             </p>
           )}
 
-          {/* Rename Toolbar for Selected Day */}
           {selectedDay !== null && (
             <div className="day-title-container">
               {isEditingName ? (
@@ -169,7 +167,6 @@ function Routine({
             </div>
           )}
 
-          {/* Routine Exercises / Actions for the selected day */}
           {selectedDay !== null && (
             currentExercises.length === 0 ? (
               <div className="routine-empty-state">
@@ -221,7 +218,6 @@ function Routine({
                         overflow: 'hidden'
                       }}
                     >
-                      {/* Reorder Up / Down Controls Bar */}
                       <div
                         className="routine-reorder-bar"
                         style={{
@@ -297,38 +293,39 @@ function Routine({
           )}
         </div>
 
-        {/* RIGHT COLUMN: Volume Distribution Chart */}
-        <div style={{
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'flex-start',
-          paddingRight: '12px',
-          paddingLeft: '8px'
-        }}>
-          <div style={{ textAlign: 'center', marginBottom: '12px' }}>
-            <h4
-              className="weekly-volume-heading"
-              style={{ margin: '13px 0 6px 0', fontSize: '25px', fontWeight: 700 }}
-            >
-              Weekly Volume Distribution
-            </h4>
-            <p
-              className="weekly-volume-subtitle"
-              style={{ margin: '0 0 10px 0', fontSize: '16px' }}
-            >
-              Planned work across all 7 days by target muscle.
-            </p>
-          </div>
+        {!isMobile && (
+          <div
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'flex-start',
+              paddingRight: '12px',
+              paddingLeft: '8px'
+            }}
+          >
+            <div style={{ textAlign: 'center', marginBottom: '12px' }}>
+              <h4
+                className="weekly-volume-heading"
+                style={{ margin: '13px 0 6px 0', fontSize: '25px', fontWeight: 700 }}
+              >
+                Weekly Volume Distribution
+              </h4>
+              <p
+                className="weekly-volume-subtitle"
+                style={{ margin: '0 0 10px 0', fontSize: '16px' }}
+              >
+                Planned work across all 7 days by target muscle.
+              </p>
+            </div>
 
-          <div style={{ display: 'flex', justifyContent: 'center' }}>
-            <RoutineBalanceDonut workout={workout} />
+            <div style={{ display: 'flex', justifyContent: 'center' }}>
+              <RoutineBalanceDonut workout={workout} />
+            </div>
           </div>
-        </div>
-
+        )}
       </div>
 
-      {/* Copy Modal */}
       {showCopyModal && selectedDay !== null && (
         <div className="assignment-panel">
           <div className="assignment-content">
@@ -402,7 +399,6 @@ function Routine({
         </div>
       )}
 
-      {/* Clear Day Confirmation Modal */}
       {showClearModal && selectedDay !== null && (
         <div
           className="assignment-panel"

@@ -94,19 +94,8 @@ export default function MuscleFilter({
 
       {/* Target Sub-group Pills */}
       {selectedMuscle !== 'All' && availableSubGroups.length > 1 && (
-        <div
-          style={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            alignItems: 'center',
-            gap: '8px',
-            padding: '6px 0',
-            animation: 'fadeIn 0.2s ease'
-          }}
-        >
-          <span style={{ fontSize: '11px', color: '#64748b', fontWeight: 600, textTransform: 'uppercase' }}>
-            Target:
-          </span>
+        <div className="subgroup-filter-bar">
+          <span className="subgroup-label">Target:</span>
           {availableSubGroups.map((sub) => {
             const isActive = selectedSubGroup === sub
             const count = subGroupCounts[sub] ?? 0
@@ -115,32 +104,11 @@ export default function MuscleFilter({
               <button
                 key={sub}
                 type="button"
+                className={`subgroup-pill ${isActive ? 'active-subgroup' : ''}`}
                 onClick={() => setSelectedSubGroup(sub)}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '5px',
-                  padding: '4px 10px',
-                  borderRadius: '14px',
-                  fontSize: '12px',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  border: isActive ? '1px solid #0f172a' : '1px solid rgba(0, 0, 0, 0.08)',
-                  background: isActive ? '#0f172a' : '#f1f5f9',
-                  color: isActive ? '#ffffff' : '#475569',
-                  transition: 'all 0.15s ease'
-                }}
               >
                 <span>{sub}</span>
-                <span
-                  style={{
-                    fontSize: '10px',
-                    fontWeight: 700,
-                    opacity: isActive ? 0.85 : 0.6
-                  }}
-                >
-                  ({count})
-                </span>
+                <span className="subgroup-count">({count})</span>
               </button>
             )
           })}
