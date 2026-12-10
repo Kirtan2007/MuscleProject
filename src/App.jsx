@@ -203,13 +203,26 @@ function App() {
       }
 
       try {
-        const cloudRoutines = await fetchUserRoutines(user.id)
-        if (isMounted && cloudRoutines && Object.keys(cloudRoutines).length > 0) {
-          const hasAnyExercises = Object.values(cloudRoutines).some(
-            (arr) => Array.isArray(arr) && arr.length > 0
-          )
-          if (hasAnyExercises) {
-            setWorkout(normalizeWorkoutMap(cloudRoutines))
+        const cloudData = await fetchUserRoutines(user.id)
+        if (isMounted && cloudData) {
+          const { routines: cloudRoutines, dayNames: cloudDayNames } = cloudData
+
+          if (cloudRoutines && Object.keys(cloudRoutines).length > 0) {
+            const hasAnyExercises = Object.values(cloudRoutines).some(
+              (arr) => Array.isArray(arr) && arr.length > 0
+            )
+            if (hasAnyExercises) {
+              setWorkout(normalizeWorkoutMap(cloudRoutines))
+            }
+          }
+
+          if (cloudDayNames && Object.keys(cloudDayNames).length > 0) {
+            setDayNames((prev) =>
+              normalizeDayNamesMap({
+                ...prev,
+                ...cloudDayNames
+              })
+            )
           }
         }
 
@@ -237,6 +250,7 @@ function App() {
     if (!user?.id || !isReadyToSync) return
 
     const normalized = normalizeWorkoutMap(workout)
+    const normalizedNames = normalizeDayNamesMap(dayNames)
     const workoutKey = `muscleproject_workout_${user.id}`
 
     try {
@@ -246,9 +260,9 @@ function App() {
     }
 
     Object.entries(normalized).forEach(([dayId, exercises]) => {
-      saveUserRoutineDay(user.id, dayId, exercises)
+      saveUserRoutineDay(user.id, dayId, exercises, normalizedNames[dayId])
     })
-  }, [workout, user?.id, isReadyToSync])
+  }, [workout, dayNames, user?.id, isReadyToSync])
 
   useEffect(() => {
     if (!user?.id || !isReadyToSync) return

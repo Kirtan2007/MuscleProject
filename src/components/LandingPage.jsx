@@ -184,9 +184,11 @@ function LandingPage({ onOpenAuth }) {
       onPointerMove={handleContainerPointerMove}
       onPointerLeave={handleContainerPointerLeave}
     >
-      <div className={styles.ambientDotWave} aria-hidden="true" />
       {!isMobile && (
-        <div className={styles.cursorDotSpotlight} aria-hidden="true" />
+        <>
+          <div className={styles.ambientDotWave} aria-hidden="true" />
+          <div className={styles.cursorDotSpotlight} aria-hidden="true" />
+        </>
       )}
 
       <section className={styles.heroSection}>

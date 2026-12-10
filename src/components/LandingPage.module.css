@@ -15,7 +15,7 @@
   overscroll-behavior: none;
   position: relative;
   background-color: #fcfbfe;
-  background-image: radial-gradient(rgba(136, 101, 255, 0.06) 1px, transparent 1px);
+  background-image: radial-gradient(rgba(136, 101, 255, 0.06) 1.4px, transparent 1.4px);
   background-size: var(--dot-spacing, 22px) var(--dot-spacing, 22px);
   color: #181425;
 }
@@ -419,8 +419,38 @@
     scrollbar-width: thin;
     scrollbar-color: rgba(136, 101, 255, 0.55) transparent;
     background-color: #fcfbfe;
-    background-image: radial-gradient(rgba(136, 101, 255, 0.22) 1.25px, transparent 1.25px);
-    background-size: 20px 20px;
+    background-image: none;
+    position: relative;
+  }
+
+  .landingContainer::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background: linear-gradient(
+      125deg,
+      rgba(255, 255, 255, 1) 0%,
+      rgba(136, 101, 255, 0.72) 35%,
+      rgba(255, 255, 255, 1) 65%,
+      rgba(136, 101, 255, 0.34) 100%
+    );
+    background-size: 250% 250%;
+    -webkit-mask-image: radial-gradient(#000 1px, transparent 1px);
+    mask-image: radial-gradient(#000 1px, transparent 1px);
+    -webkit-mask-size: 24px 24px;
+    mask-size: 24px 24px;
+    animation: mobileDotsColorWave 10s ease-in-out infinite alternate;
+  }
+
+  @keyframes mobileDotsColorWave {
+    0% {
+      background-position: 0% 0%;
+    }
+    100% {
+      background-position: 100% 100%;
+    }
   }
 
   .landingContainer::-webkit-scrollbar {
@@ -508,14 +538,5 @@
     flex-wrap: wrap;
     justify-content: center;
     gap: 12px;
-  }
-
-  .ambientDotWave {
-    background-image: radial-gradient(rgba(136, 101, 255, 0.56) 1.7px, transparent 1.7px);
-    background-size: 18px 18px;
-    opacity: 0.68;
-    -webkit-mask-image: linear-gradient(122deg, transparent 12%, rgba(0, 0, 0, 0.88) 50%, transparent 88%);
-    mask-image: linear-gradient(122deg, transparent 12%, rgba(0, 0, 0, 0.88) 50%, transparent 88%);
-    animation: dotWaveSweep 5.5s ease-in-out infinite alternate;
   }
 }

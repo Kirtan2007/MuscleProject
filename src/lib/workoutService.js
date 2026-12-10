@@ -6,7 +6,7 @@ export const fetchUserRoutines = async (userId) => {
   if (!userId) return null;
   const { data, error } = await supabase
     .from('user_routines')
-    .select('day_id, exercises')
+    .select('day_id, exercises, day_name')
     .eq('user_id', userId);
 
   if (error) {
@@ -14,28 +14,37 @@ export const fetchUserRoutines = async (userId) => {
     return null;
   }
 
-  return (data || []).reduce((acc, row) => {
-    const dayKey = String(row.day_id);
-    acc[dayKey] = Array.isArray(row.exercises) ? row.exercises : [];
-    return acc;
-  }, {});
+  return (data || []).reduce(
+    (acc, row) => {
+      const dayKey = String(row.day_id);
+      acc.routines[dayKey] = Array.isArray(row.exercises) ? row.exercises : [];
+      if (typeof row.day_name === 'string' && row.day_name.trim() !== '') {
+        acc.dayNames[dayKey] = row.day_name;
+      }
+      return acc;
+    },
+    { routines: {}, dayNames: {} }
+  );
 };
 
-export const saveUserRoutineDay = async (userId, dayId, exercises) => {
+export const saveUserRoutineDay = async (userId, dayId, exercises, dayName) => {
   if (!userId) return;
   const normalizedDayId = String(dayId);
 
+  const payload = {
+    user_id: userId,
+    day_id: normalizedDayId,
+    exercises: Array.isArray(exercises) ? exercises : [],
+    updated_at: new Date().toISOString(),
+  };
+
+  if (typeof dayName === 'string' && dayName.trim() !== '') {
+    payload.day_name = dayName.trim();
+  }
+
   const { error } = await supabase
     .from('user_routines')
-    .upsert(
-      {
-        user_id: userId,
-        day_id: normalizedDayId,
-        exercises: Array.isArray(exercises) ? exercises : [],
-        updated_at: new Date().toISOString(),
-      },
-      { onConflict: 'user_id, day_id' }
-    );
+    .upsert(payload, { onConflict: 'user_id, day_id' });
 
   if (error) {
     console.error(`Error saving routine for day ${normalizedDayId}:`, error);
