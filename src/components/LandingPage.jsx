@@ -38,9 +38,41 @@ const featureBlocks = [
   }
 ]
 
+const legalDocs = {
+  legal: {
+    title: 'Legal Notice',
+    body: [
+      'MuscleProject is a personal fitness and workout tracking web application built for informational and training organization purposes.',
+      'All workout logs, routine templates, and recovery visuals are provided as-is without warranties of any kind. Always train safely and listen to your body.'
+    ]
+  },
+  terms: {
+    title: 'Terms of Service',
+    body: [
+      'By creating an account or using MuscleProject, you agree to use the app responsibly for personal workout planning and tracking.',
+      'You retain ownership of the routines and workout history you log. We may update features or layout over time to improve performance and reliability.'
+    ]
+  },
+  privacy: {
+    title: 'Privacy Policy',
+    body: [
+      'MuscleProject stores your account credentials, custom routines, day names, and workout history so your data stays synced across your devices.',
+      'We do not sell your personal workout data to third-party advertisers. You can delete individual workout sessions directly inside your History view.'
+    ]
+  },
+  contact: {
+    title: 'Contacts & Support',
+    body: [
+      'Have feedback, found a UI/sync bug, or want to reach out about MuscleProject?',
+      'Contact us at support@muscleproject.app.'
+    ]
+  }
+}
+
 function LandingPage({ onOpenAuth }) {
   const [activeIndex, setActiveIndex] = useState(0)
   const [hasInteractedWithModel, setHasInteractedWithModel] = useState(false)
+  const [activeInfoDoc, setActiveInfoDoc] = useState(null)
   const [isMobile, setIsMobile] = useState(() =>
     typeof window !== 'undefined' ? window.matchMedia('(max-width: 768px)').matches : false
   )
@@ -61,6 +93,15 @@ function LandingPage({ onOpenAuth }) {
     mq.addEventListener('change', handleChange)
     return () => mq.removeEventListener('change', handleChange)
   }, [])
+
+  useEffect(() => {
+    if (!activeInfoDoc) return
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') setActiveInfoDoc(null)
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [activeInfoDoc])
 
   const goPrev = () => {
     setActiveIndex((prev) => (prev - 1 + totalFeatures) % totalFeatures)
@@ -309,36 +350,70 @@ function LandingPage({ onOpenAuth }) {
       <footer className={styles.landingFooter}>
         <div>© 2026 MuscleProject. All rights reserved.</div>
         <div className={styles.landingFooterLinks}>
-          <a
+          <button
+            type="button"
             className={styles.footerLink}
-            href="#legal"
-            onClick={(e) => { e.preventDefault(); alert("Legal information"); }}
+            onClick={() => setActiveInfoDoc('legal')}
           >
             Legal
-          </a>
-          <a
+          </button>
+          <button
+            type="button"
             className={styles.footerLink}
-            href="#terms"
-            onClick={(e) => { e.preventDefault(); alert("Terms of Service"); }}
+            onClick={() => setActiveInfoDoc('terms')}
           >
             Terms of Service
-          </a>
-          <a
+          </button>
+          <button
+            type="button"
             className={styles.footerLink}
-            href="#privacy"
-            onClick={(e) => { e.preventDefault(); alert("Privacy Policy"); }}
+            onClick={() => setActiveInfoDoc('privacy')}
           >
             Privacy Policy
-          </a>
-          <a
+          </button>
+          <button
+            type="button"
             className={styles.footerLink}
-            href="#contact"
-            onClick={(e) => { e.preventDefault(); alert("Contact: support@muscleproject.app"); }}
+            onClick={() => setActiveInfoDoc('contact')}
           >
             Contacts
-          </a>
+          </button>
         </div>
       </footer>
+
+      {activeInfoDoc && legalDocs[activeInfoDoc] && (
+        <div
+          className={styles.infoModalBackdrop}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="info-modal-title"
+          onClick={() => setActiveInfoDoc(null)}
+        >
+          <div
+            className={styles.infoModalCard}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className={styles.infoModalHeader}>
+              <h3 id="info-modal-title" className={styles.infoModalTitle}>
+                {legalDocs[activeInfoDoc].title}
+              </h3>
+              <button
+                type="button"
+                className={styles.infoModalClose}
+                onClick={() => setActiveInfoDoc(null)}
+                aria-label="Close modal"
+              >
+                ✕
+              </button>
+            </div>
+            <div className={styles.infoModalBody}>
+              {legalDocs[activeInfoDoc].body.map((paragraph) => (
+                <p key={paragraph}>{paragraph}</p>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

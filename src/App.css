@@ -3212,8 +3212,7 @@ div.app[data-theme='dark'] .exercise-meta span {
 }
 
 /* 4. "Remove" button on already-added exercise cards */
-div.app[data-theme='dark'] .exercise-card button[class*="remove"],
-div.app[data-theme='dark'] .exercise-card button:has-text("Remove") {
+div.app[data-theme='dark'] .exercise-card button[class*="remove"]{
   background-color: rgba(239, 68, 68, 0.14) !important;
   border: 1px solid rgba(248, 113, 113, 0.45) !important;
   color: #f87171 !important;
