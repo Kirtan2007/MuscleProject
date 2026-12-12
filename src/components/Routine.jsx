@@ -84,6 +84,37 @@ function Routine({
   const selectedDayLabel = selectedDay ? (dayNames[selectedDay] || `Day ${selectedDay}`) : ''
   const targetDayLabel = targetCopyDay ? (dayNames[targetCopyDay] || `Day ${targetCopyDay}`) : ''
 
+  const addExerciseButtonStyle = isMobile
+    ? {
+        margin: 0,
+        width: '100%',
+        justifyContent: 'center',
+        padding: '11px 14px',
+        borderRadius: '10px',
+        fontWeight: 700,
+        cursor: 'pointer',
+        border: '1px solid var(--app-nav-active-bg, #111111)',
+        backgroundColor: 'var(--app-nav-active-bg, #111111)',
+        color: 'var(--app-nav-active-text, #ffffff)'
+      }
+    : {
+        margin: 0,
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: '6px',
+        padding: '9px 16px',
+        borderRadius: '10px',
+        fontSize: '13px',
+        fontWeight: 700,
+        letterSpacing: '0.01em',
+        cursor: 'pointer',
+        border: '1px solid var(--app-nav-active-bg, #111111)',
+        backgroundColor: 'var(--app-nav-active-bg, #111111)',
+        color: 'var(--app-nav-active-text, #ffffff)',
+        transition: 'transform 0.15s ease, opacity 0.2s ease, box-shadow 0.2s ease'
+      }
+
   return (
     <section
       className="routine-section"
@@ -103,9 +134,23 @@ function Routine({
         }}
       >
         <div style={{ minWidth: 0, width: '100%' }}>
-          <h2 style={{ margin: '0 0 16px 0' }}>Routine</h2>
+          <h2 style={{ margin: '0 0 16px 0', fontWeight: 800, letterSpacing: '-0.02em' }}>
+            Routine
+          </h2>
 
-          <div className="routine-days" style={{ margin: '0 0 20px 0' }}>
+          <div
+            className="routine-days"
+            style={{
+              margin: '0 0 20px 0',
+              ...(isMobile
+                ? {
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    gap: '8px'
+                  }
+                : {})
+            }}
+          >
             {[1, 2, 3, 4, 5, 6, 7].map((day) => (
               <button
                 key={day}
@@ -121,7 +166,7 @@ function Routine({
           </div>
 
           {selectedDay === null && (
-            <p style={{ marginTop: '12px', color: '#64748b' }}>
+            <p style={{ marginTop: '12px', color: 'var(--app-text-muted, #64748b)' }}>
               Select a day to view your routine.
             </p>
           )}
@@ -168,9 +213,83 @@ function Routine({
           )}
 
           {selectedDay !== null && (
+            <div
+              className={`routine-day-actions ${isMobile ? 'routine-day-actions-mobile' : ''}`}
+              style={{
+                display: 'flex',
+                flexDirection: isMobile ? 'column' : 'row',
+                flexWrap: 'wrap',
+                alignItems: isMobile ? 'stretch' : 'center',
+                gap: '10px',
+                marginBottom: '16px'
+              }}
+            >
+              <button
+                type="button"
+                className="routine-add-button"
+                onClick={handleRoutineAddExercise}
+                style={addExerciseButtonStyle}
+              >
+                + Add Exercise
+              </button>
+
+              {currentExercises.length > 0 && (
+                <div
+                  className="routine-secondary-day-actions"
+                  style={
+                    isMobile
+                      ? {
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: '10px',
+                          width: '100%'
+                        }
+                      : { display: 'contents' }
+                  }
+                >
+                  <button
+                    type="button"
+                    className="routine-copy-day-btn"
+                    onClick={handleOpenCopyModal}
+                    style={{
+                      margin: 0,
+                      ...(isMobile ? { flex: 1, textAlign: 'center' } : {})
+                    }}
+                  >
+                    Copy Day
+                  </button>
+
+                  <button
+                    type="button"
+                    className="routine-clear-day-btn"
+                    onClick={handleClear}
+                    style={{
+                      margin: 0,
+                      ...(isMobile ? { flex: 1, textAlign: 'center' } : {})
+                    }}
+                  >
+                    Clear {dayNames[selectedDay] || `Day ${selectedDay}`}
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+
+          {selectedDay !== null && (
             currentExercises.length === 0 ? (
-              <div className="routine-empty-state">
-                <p>No exercises added to {dayNames[selectedDay] || `Day ${selectedDay}`} yet.</p>
+              <div
+                className="routine-empty-state"
+                style={{
+                  borderRadius: '14px',
+                  padding: '24px',
+                  textAlign: 'center',
+                  border: '1px dashed var(--app-card-border, rgba(148, 163, 184, 0.35))'
+                }}
+              >
+                <p style={{ margin: 0 }}>
+                  No exercises added to {dayNames[selectedDay] || `Day ${selectedDay}`} yet.
+                </p>
               </div>
             ) : (
               <>
@@ -184,27 +303,10 @@ function Routine({
                       currentExercises
                     )
                   }
+                  style={{ marginBottom: '18px' }}
                 >
                   ▶ Start Workout
                 </button>
-
-                <div className="routine-day-actions">
-                  <button
-                    type="button"
-                    className="routine-clear-day-btn"
-                    onClick={handleClear}
-                  >
-                    Clear {dayNames[selectedDay] || `Day ${selectedDay}`}
-                  </button>
-
-                  <button
-                    type="button"
-                    className="routine-copy-day-btn"
-                    onClick={handleOpenCopyModal}
-                  >
-                    Copy Day
-                  </button>
-                </div>
 
                 <div className="routine-exercises">
                   {currentExercises.map((exercise, index) => (
@@ -213,7 +315,7 @@ function Routine({
                       className="routine-exercise"
                       style={{
                         position: 'relative',
-                        borderRadius: '12px',
+                        borderRadius: '14px',
                         marginBottom: '16px',
                         overflow: 'hidden'
                       }}
@@ -224,7 +326,7 @@ function Routine({
                           display: 'flex',
                           justifyContent: 'space-between',
                           alignItems: 'center',
-                          padding: '6px 16px',
+                          padding: '8px 16px',
                           fontSize: '12px',
                           fontWeight: 600
                         }}
@@ -239,7 +341,7 @@ function Routine({
                             style={{
                               border: 'none',
                               borderRadius: '6px',
-                              padding: '2px 8px',
+                              padding: '3px 9px',
                               cursor: index === 0 ? 'not-allowed' : 'pointer',
                               fontWeight: 'bold',
                               fontSize: '12px'
@@ -256,7 +358,7 @@ function Routine({
                             style={{
                               border: 'none',
                               borderRadius: '6px',
-                              padding: '2px 8px',
+                              padding: '3px 9px',
                               cursor: index === currentExercises.length - 1 ? 'not-allowed' : 'pointer',
                               fontWeight: 'bold',
                               fontSize: '12px'
@@ -281,15 +383,6 @@ function Routine({
                 </div>
               </>
             )
-          )}
-
-          {selectedDay !== null && (
-            <button
-              className="routine-add-button"
-              onClick={handleRoutineAddExercise}
-            >
-              + Add Exercise
-            </button>
           )}
         </div>
 

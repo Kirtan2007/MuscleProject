@@ -20,6 +20,8 @@ import {
 import { supabase } from './lib/supabaseClient'
 import './App.css'
 
+const MAX_VISIBLE_HISTORY = 9
+
 function App() {
   const [isMobile, setIsMobile] = useState(() =>
     typeof window !== 'undefined' ? window.matchMedia('(max-width: 768px)').matches : false
@@ -678,6 +680,8 @@ function App() {
       ? 'routine'
       : activeSection
 
+  const visibleHistorySessions = workoutHistory.slice(0, MAX_VISIBLE_HISTORY)
+
   return (
     <div className="app" data-theme={theme}>
       <div className="app-topbar">
@@ -887,7 +891,7 @@ function App() {
 
       {effectiveSection === 'history' && (
         <WorkoutHistory
-          history={workoutHistory}
+          history={visibleHistorySessions}
           onDeleteSession={handleDeleteHistorySession}
         />
       )}
