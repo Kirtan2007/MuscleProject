@@ -6,7 +6,6 @@ function ExerciseList({
   selectedSubGroup = 'All',
   searchQuery,
   setSearchQuery,
-  addExerciseToDay,
   removeExercise,
   workout = {},
   isExerciseAdded,
@@ -18,7 +17,6 @@ function ExerciseList({
 }) {
   const searchInputRef = useRef(null)
 
-  // Keyboard shortcut: Press "/" to focus search bar
   useEffect(() => {
     const handleKeyDown = (e) => {
       if (e.key === '/' && document.activeElement !== searchInputRef.current) {
@@ -30,16 +28,15 @@ function ExerciseList({
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [])
 
-  // Filter exercises by Muscle, Sub-Group, and Multi-field Search
   const filteredExercises = (EXERCISES || []).filter((exercise) => {
     const matchesMuscle =
       selectedMuscle === 'All' || exercise.muscle === selectedMuscle
 
     const matchesSubGroup =
-    selectedSubGroup === 'All' ||
-    (exercise.subGroup &&
-      (exercise.subGroup.toLowerCase().includes(selectedSubGroup.toLowerCase().replace(/s$/, '')) ||
-       selectedSubGroup.toLowerCase().replace(/s$/, '').includes(exercise.subGroup.toLowerCase())))
+      selectedSubGroup === 'All' ||
+      (exercise.subGroup &&
+        (exercise.subGroup.toLowerCase().includes(selectedSubGroup.toLowerCase().replace(/s$/, '')) ||
+          selectedSubGroup.toLowerCase().replace(/s$/, '').includes(exercise.subGroup.toLowerCase())))
 
     const cleanQuery = (searchQuery || '').toLowerCase().trim()
     const matchesSearch =
@@ -55,9 +52,12 @@ function ExerciseList({
     ? dayNames[selectedDay] || `Day ${selectedDay}`
     : ''
 
+  const emptyMessage = (searchQuery || '').trim()
+    ? `No exercises match "${searchQuery.trim()}"`
+    : `No exercises found for ${selectedMuscle}${selectedSubGroup !== 'All' ? ` (${selectedSubGroup})` : ''}`
+
   return (
     <div className="exercise-list-container">
-      {/* Search Bar with Clear Button & Keyboard Shortcut Hint */}
       <div className="exercise-search-box" style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
         <input
           ref={searchInputRef}
@@ -84,7 +84,7 @@ function ExerciseList({
 
       {filteredExercises.length === 0 ? (
         <div className="no-exercises-found">
-          <p>No exercises match "{searchQuery}"</p>
+          <p>{emptyMessage}</p>
         </div>
       ) : (
         <div className="exercise-grid">
@@ -117,7 +117,6 @@ function ExerciseList({
                   />
                 ) : null}
 
-                {/* Lightweight Fallback Silhouette Badge if image is missing */}
                 <div
                   className="exercise-image-placeholder"
                   style={{
@@ -125,9 +124,9 @@ function ExerciseList({
                     alignItems: 'center',
                     justifyContent: 'center',
                     height: '110px',
-                    background: '#f1f5f9',
+                    background: 'var(--app-card-secondary, #f1f5f9)',
                     borderRadius: '8px 8px 0 0',
-                    color: '#64748b',
+                    color: 'var(--app-text-muted, #64748b)',
                     fontSize: '12px',
                     fontWeight: 700
                   }}
@@ -138,13 +137,13 @@ function ExerciseList({
                 <div className="exercise-info">
                   <h3 style={{ margin: '0 0 6px 0' }}>{exercise.name}</h3>
 
-                  {/* Metadata Chips: Primary Muscle, Sub-Group, and Equipment */}
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginBottom: '10px' }}>
                     <span style={{
                       fontSize: '11px',
                       fontWeight: 600,
-                      background: '#e2e8f0',
-                      color: '#334155',
+                      background: 'var(--app-card-secondary, #e2e8f0)',
+                      color: 'var(--app-text, #334155)',
+                      border: '1px solid var(--app-card-border, rgba(0, 0, 0, 0.08))',
                       padding: '2px 8px',
                       borderRadius: '6px'
                     }}>
@@ -155,11 +154,11 @@ function ExerciseList({
                       <span style={{
                         fontSize: '11px',
                         fontWeight: 600,
-                        background: '#f1f5f9',
-                        color: '#64748b',
+                        background: 'var(--app-card-secondary, #f1f5f9)',
+                        color: 'var(--app-text-muted, #64748b)',
                         padding: '2px 8px',
                         borderRadius: '6px',
-                        border: '1px solid rgba(0, 0, 0, 0.05)'
+                        border: '1px solid var(--app-card-border, rgba(0, 0, 0, 0.06))'
                       }}>
                         {exercise.subGroup}
                       </span>
@@ -169,11 +168,11 @@ function ExerciseList({
                       <span style={{
                         fontSize: '11px',
                         fontWeight: 600,
-                        background: '#f8fafc',
-                        color: '#94a3b8',
+                        background: 'var(--app-card-bg, #f8fafc)',
+                        color: 'var(--app-text-muted, #94a3b8)',
                         padding: '2px 8px',
                         borderRadius: '6px',
-                        border: '1px solid rgba(0, 0, 0, 0.06)'
+                        border: '1px solid var(--app-card-border, rgba(0, 0, 0, 0.06))'
                       }}>
                         {exercise.equipment}
                       </span>

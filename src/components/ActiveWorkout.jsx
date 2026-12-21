@@ -2,15 +2,35 @@ import React, { useState, useEffect } from 'react';
 
 export default function ActiveWorkout({ activeWorkout, onCancelWorkout, onFinishWorkout }) {
   const [session, setSession] = useState(activeWorkout);
-  const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const [elapsedSeconds, setElapsedSeconds] = useState(() => {
+    const startMs = activeWorkout?.startTime ? new Date(activeWorkout.startTime).getTime() : NaN;
+    return Number.isFinite(startMs) ? Math.max(0, Math.floor((Date.now() - startMs) / 1000)) : 0;
+  });
 
   useEffect(() => {
-    const timer = setInterval(() => {
-      setElapsedSeconds((prev) => prev + 1);
-    }, 1000);
+    const startMs = session?.startTime ? new Date(session.startTime).getTime() : NaN;
 
-    return () => clearInterval(timer);
-  }, []);
+    const syncElapsed = () => {
+      if (Number.isFinite(startMs)) {
+        setElapsedSeconds(Math.max(0, Math.floor((Date.now() - startMs) / 1000)));
+      } else {
+        setElapsedSeconds((prev) => prev + 1);
+      }
+    };
+
+    syncElapsed();
+    const timer = setInterval(syncElapsed, 1000);
+
+    const handleVisibilityChange = () => {
+      if (!document.hidden) syncElapsed();
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [session?.startTime]);
 
   const formatTimer = (totalSecs) => {
     const hours = Math.floor(totalSecs / 3600);
@@ -122,7 +142,7 @@ export default function ActiveWorkout({ activeWorkout, onCancelWorkout, onFinish
                         handleUpdateSetField(exIndex, setIndex, 'reps', 0);
                       } else {
                         const val = parseInt(raw, 10);
-                        handleUpdateSetField(exIndex, setIndex, 'reps', isNaN(val) ? 0 : val);
+                        handleUpdateSetField(exIndex, setIndex, 'reps', Number.isNaN(val) ? 0 : Math.max(0, val));
                       }
                     }}
                   />
@@ -142,7 +162,7 @@ export default function ActiveWorkout({ activeWorkout, onCancelWorkout, onFinish
                         handleUpdateSetField(exIndex, setIndex, 'weight', 0);
                       } else {
                         const val = parseFloat(raw);
-                        handleUpdateSetField(exIndex, setIndex, 'weight', isNaN(val) ? 0 : val);
+                        handleUpdateSetField(exIndex, setIndex, 'weight', Number.isNaN(val) ? 0 : Math.max(0, val));
                       }
                     }}
                   />

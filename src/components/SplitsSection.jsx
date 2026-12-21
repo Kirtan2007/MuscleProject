@@ -8,7 +8,7 @@ const ALTERNATIVE_EXERCISES = {
   'seated-leg-curl': ['seated-leg-curl', 'lever-bent-over-leg-curl'],
   'standing-machine-calf-raises': ['standing-machine-calf-raises', 'seated-machine-calf-raises'],
   'decline-bench-crunches': ['decline-bench-crunches', 'hanging-leg-raises', 'machine-crunches'],
-  'hanging-leg-raises': ['hanging-leg-raises', 'decline-bench-crunches', 'cable-cruches'],
+  'hanging-leg-raises': ['hanging-leg-raises', 'decline-bench-crunches', 'cable-crunches'],
   'incline-smith-machine-press': ['incline-smith-machine-press', 'incline-barbell-bench-press', 'incline-dumbbell-bench-press'],
   'machine-shoulder-press': ['machine-shoulder-press', 'dumbbell-overhead-press', 'barbell-press'],
   'pec-deck-machine-fly': ['pec-deck-machine-fly', 'high-to-low-cable-fly', 'low-to-high-cable-fly'],
@@ -34,12 +34,12 @@ const ALTERNATIVE_EXERCISES = {
 
 const SPLIT_EXERCISE_FALLBACKS = {
   'machine-press': { name: 'Machine Chest Press', muscle: 'Chest', subGroup: 'Chest' },
-  'barbell-press': { name: 'Barbell Overhead Press', muscle: 'Shoulders', subGroup: 'Front delts' },
-  'cable-cruches': { name: 'Cable Crunches', muscle: 'Core', subGroup: 'Abs' },
+  'barbell-press': { name: 'Barbell Overhead Press', muscle: 'Shoulders', subGroup: 'Front Delts' },
+  'cable-crunches': { name: 'Cable Crunches', muscle: 'Core', subGroup: 'Abs' },
   'machine-preacher-curls': { name: 'Machine Preacher Curls', muscle: 'Arms', subGroup: 'Biceps' }
 }
 
-export default function SplitsSection({ workout, setWorkout, setDayNames, setActiveSection }) {
+export default function SplitsSection({ setWorkout, setDayNames, setActiveSection }) {
   const [selectedSplit, setSelectedSplit] = useState(ROUTINE_SPLITS[0])
   const [customizedSplitExercises, setCustomizedSplitExercises] = useState({})
   const [pendingSplitToApply, setPendingSplitToApply] = useState(null)
@@ -139,7 +139,6 @@ export default function SplitsSection({ workout, setWorkout, setDayNames, setAct
           alignItems: 'start'
         }}
       >
-        {/* LEFT COLUMN: Stacked Split Template Cards */}
         <div className="splits-list" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
           {ROUTINE_SPLITS.map((split) => {
             const isSelected = selectedSplit.id === split.id
@@ -184,7 +183,6 @@ export default function SplitsSection({ workout, setWorkout, setDayNames, setAct
           })}
         </div>
 
-        {/* RIGHT COLUMN: Preview & Personal Customization Workspace */}
         <div
           className="split-detail-panel"
           style={{
@@ -304,7 +302,7 @@ export default function SplitsSection({ workout, setWorkout, setDayNames, setAct
                               style={{
                                 fontSize: '11px',
                                 fontWeight: 700,
-                                color: exId === defaultExId ? 'var(--app-text-muted)' : '#2563eb'
+                                color: exId === defaultExId ? '#d97706' : '#2563eb'
                               }}
                             >
                               {exId === defaultExId ? '★ Recommended' : '⚡ Custom Alternative'}
@@ -344,7 +342,6 @@ export default function SplitsSection({ workout, setWorkout, setDayNames, setAct
         </div>
       </div>
 
-      {/* In-App Confirmation Modal (replaces native browser confirm/alert) */}
       {pendingSplitToApply && (
         <div
           className="assignment-panel"

@@ -42,6 +42,15 @@ function App() {
   const [targetAnalyticsMuscle, setTargetAnalyticsMuscle] = useState('All')
   const [fromModelDrilldown, setFromModelDrilldown] = useState(false)
   const [selectedSubGroup, setSelectedSubGroup] = useState('All')
+  const [showResetPasswordModal, setShowResetPasswordModal] = useState(false)
+  const [isRecoveringPassword, setIsRecoveringPassword] = useState(() => {
+    if (typeof window === 'undefined') return false
+    const hash = window.location.hash || ''
+    const search = new URLSearchParams(window.location.search)
+    return search.get('recovery') === 'true' || hash.includes('type=recovery') || search.get('type') === 'recovery'
+  })
+  const [newPassword, setNewPassword] = useState('')
+  const [resetStatus, setResetStatus] = useState({ error: null, loading: false })
 
   // In-app modal states replacing browser confirm/alert
   const [pendingDeleteSessionId, setPendingDeleteSessionId] = useState(null)
@@ -52,6 +61,53 @@ function App() {
   const [theme, setTheme] = useState(() => {
     return localStorage.getItem('muscleproject_theme') || 'dark'
   })
+
+  useEffect(() => {
+    if (isRecoveringPassword) {
+      setAuthModalOpen(false)
+      setShowResetPasswordModal(true)
+    }
+  }, [isRecoveringPassword])
+
+  useEffect(() => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
+      if (event === 'PASSWORD_RECOVERY') {
+        setAuthModalOpen(false)
+        setIsRecoveringPassword(true)
+        setResetStatus({ error: null, loading: false })
+        setShowResetPasswordModal(true)
+      }
+    })
+    return () => subscription.unsubscribe()
+  }, [])
+
+  const handleCancelResetPassword = async () => {
+    setShowResetPasswordModal(false)
+    setIsRecoveringPassword(false)
+    setNewPassword('')
+    setResetStatus({ error: null, loading: false })
+    window.history.replaceState(null, '', window.location.pathname)
+    await signOut()
+  }
+
+  const handleSaveNewPassword = async (e) => {
+    e.preventDefault()
+    if (newPassword.length < 6) {
+      setResetStatus({ error: 'Password must be at least 6 characters.', loading: false })
+      return
+    }
+    setResetStatus({ error: null, loading: true })
+    const { error } = await supabase.auth.updateUser({ password: newPassword })
+    if (error) {
+      setResetStatus({ error: error.message, loading: false })
+      return
+    }
+    setShowResetPasswordModal(false)
+    setIsRecoveringPassword(false)
+    setNewPassword('')
+    setResetStatus({ error: null, loading: false })
+    window.history.replaceState(null, '', window.location.pathname)
+  }
 
   useEffect(() => {
     const mq = window.matchMedia('(max-width: 768px)')
@@ -172,7 +228,7 @@ function App() {
     setIsReadyToSync(false)
 
     const hydrateUserData = async () => {
-      if (!user?.id) {
+      if (!user?.id || isRecoveringPassword) {
         setWorkout(defaultWorkout)
         setWorkoutHistory([])
         setDayNames(defaultDayNames)
@@ -582,6 +638,105 @@ function App() {
     })
   }
 
+    const resetPasswordModal = showResetPasswordModal ? (
+      <div
+        className="assignment-panel"
+        style={{
+          position: 'fixed',
+          inset: 0,
+          background: 'rgba(0, 0, 0, 0.55)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          zIndex: 9999,
+          padding: '16px'
+        }}
+      >
+        <form
+          onSubmit={handleSaveNewPassword}
+          className="assignment-content"
+          style={{
+            background: '#ffffff',
+            color: '#111111',
+            border: '1px solid #dddddd',
+            borderRadius: '14px',
+            padding: '24px',
+            maxWidth: '400px',
+            width: '100%',
+            boxShadow: '0 12px 28px rgba(0, 0, 0, 0.2)'
+          }}
+        >
+          <h3 style={{ margin: '0 0 8px 0', fontSize: '18px', fontWeight: 800, color: '#111111' }}>
+            Set New Password
+          </h3>
+          <p style={{ margin: '0 0 16px 0', fontSize: '14px', color: '#555555' }}>
+            Enter a new password for your MuscleProject account.
+          </p>
+
+          {resetStatus.error && (
+            <p style={{ margin: '0 0 12px 0', fontSize: '13px', color: '#dc2626' }}>
+              {resetStatus.error}
+            </p>
+          )}
+
+          <input
+            type="password"
+            autoFocus
+            required
+            minLength={6}
+            placeholder="New password"
+            value={newPassword}
+            onChange={(e) => setNewPassword(e.target.value)}
+            style={{
+              width: '100%',
+              boxSizing: 'border-box',
+              padding: '10px 12px',
+              borderRadius: '8px',
+              border: '1px solid #cccccc',
+              background: '#ffffff',
+              color: '#111111',
+              fontSize: '14px',
+              marginBottom: '18px',
+              outline: 'none'
+            }}
+          />
+
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
+            <button
+              type="button"
+              onClick={handleCancelResetPassword}
+              style={{
+                background: '#ffffff',
+                color: '#111111',
+                border: '1px solid #cccccc',
+                borderRadius: '8px',
+                padding: '9px 16px',
+                fontWeight: 600,
+                cursor: 'pointer'
+              }}
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={resetStatus.loading}
+              style={{
+                background: '#111111',
+                color: '#ffffff',
+                border: 'none',
+                borderRadius: '8px',
+                padding: '9px 18px',
+                fontWeight: 700,
+                cursor: 'pointer'
+              }}
+            >
+              {resetStatus.loading ? 'Saving...' : 'Update Password'}
+            </button>
+          </div>
+        </form>
+      </div>
+    ) : null
+
   if (activeWorkout) {
     return (
       <>
@@ -662,7 +817,7 @@ function App() {
     )
   }
 
-  if (!user) {
+  if (!user || isRecoveringPassword) {
     return (
       <>
         <LandingPage onOpenAuth={handleOpenAuth} />
@@ -671,6 +826,7 @@ function App() {
           onClose={() => setAuthModalOpen(false)}
           initialRegister={authInitialRegister}
         />
+        {resetPasswordModal}
       </>
     )
   }
