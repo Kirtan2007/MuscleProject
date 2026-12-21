@@ -1,6 +1,7 @@
-import React, { useState, useMemo, Suspense } from 'react'
-import { Canvas } from '@react-three/fiber'
+import React, { useState, useMemo, useRef, useEffect, Suspense } from 'react'
+import { Canvas, useFrame } from '@react-three/fiber'
 import { OrbitControls } from '@react-three/drei'
+import * as THREE from 'three'
 import ModelMannequin from './ModelMannequin'
 
 const RECOVERY_COLORS = {
@@ -9,8 +10,118 @@ const RECOVERY_COLORS = {
   fresh: '#22c55e',
 }
 
+function IdleOrbitReset({ controlsRef, defaultZ, idleDelayMs = 2200, isPaused = false }) {
+  const lastInteractionRef = useRef(Date.now())
+  const pauseUntilRef = useRef(0)
+  const isReturningRef = useRef(false)
+  const targetLookAt = useMemo(() => new THREE.Vector3(0, 0, 0), [])
+  const currentSpherical = useMemo(() => new THREE.Spherical(), [])
+  const offset = useMemo(() => new THREE.Vector3(), [])
+
+  const targetRadius = defaultZ
+  const targetPhi = Math.PI / 2
+  const targetTheta = 0
+
+  useEffect(() => {
+    if (isPaused) {
+      pauseUntilRef.current = Date.now() + 800
+      lastInteractionRef.current = Date.now()
+      isReturningRef.current = false
+    }
+  }, [isPaused])
+
+  useEffect(() => {
+    const controls = controlsRef.current
+    if (!controls) return
+
+    const markInteracted = () => {
+      lastInteractionRef.current = Date.now()
+      isReturningRef.current = false
+    }
+
+    const domElement = controls.domElement
+    controls.addEventListener('start', markInteracted)
+    domElement?.addEventListener('pointerdown', markInteracted, { passive: true })
+    domElement?.addEventListener('wheel', markInteracted, { passive: true })
+    domElement?.addEventListener('touchstart', markInteracted, { passive: true })
+
+    return () => {
+      controls.removeEventListener('start', markInteracted)
+      domElement?.removeEventListener('pointerdown', markInteracted)
+      domElement?.removeEventListener('wheel', markInteracted)
+      domElement?.removeEventListener('touchstart', markInteracted)
+    }
+  }, [controlsRef])
+
+  useFrame(({ camera }, delta) => {
+    const controls = controlsRef.current
+    if (!controls) return
+
+    const now = Date.now()
+    if (isPaused || now < pauseUntilRef.current) {
+      isReturningRef.current = false
+      return
+    }
+
+    if (now - lastInteractionRef.current >= idleDelayMs) {
+      isReturningRef.current = true
+    }
+    if (!isReturningRef.current) return
+
+    const lerpAlpha = 1 - Math.exp(-Math.min(delta, 0.05) * 3.5)
+    controls.target.lerp(targetLookAt, lerpAlpha)
+
+    offset.copy(camera.position).sub(controls.target)
+    currentSpherical.setFromVector3(offset)
+
+    let deltaTheta = targetTheta - currentSpherical.theta
+    while (deltaTheta > Math.PI) deltaTheta -= Math.PI * 2
+    while (deltaTheta < -Math.PI) deltaTheta += Math.PI * 2
+
+    currentSpherical.theta += deltaTheta * lerpAlpha
+    currentSpherical.phi += (targetPhi - currentSpherical.phi) * lerpAlpha
+    currentSpherical.radius += (targetRadius - currentSpherical.radius) * lerpAlpha
+
+    offset.setFromSpherical(currentSpherical)
+    camera.position.copy(controls.target).add(offset)
+    controls.update()
+
+    const closeEnough =
+      Math.abs(deltaTheta) < 0.002 &&
+      Math.abs(targetPhi - currentSpherical.phi) < 0.002 &&
+      Math.abs(targetRadius - currentSpherical.radius) < 0.004 &&
+      controls.target.distanceTo(targetLookAt) < 0.004
+
+    if (closeEnough) {
+      currentSpherical.set(targetRadius, targetPhi, targetTheta)
+      offset.setFromSpherical(currentSpherical)
+      controls.target.copy(targetLookAt)
+      camera.position.copy(targetLookAt).add(offset)
+      controls.update()
+      isReturningRef.current = false
+    }
+  })
+
+  return null
+}
+
 export default function MuscleHeatmap({ history = [], onSelectMuscle, showcaseMode = false }) {
   const [hoveredMuscle, setHoveredMuscle] = useState(null)
+  const [contextLost, setContextLost] = useState(false)
+  const contextListenersRef = useRef(null)
+  const controlsRef = useRef(null)
+  const defaultZ = showcaseMode ? 2.35 : 2.1
+
+  useEffect(() => {
+    return () => {
+      if (contextListenersRef.current) {
+        const { canvas, onLost, onRestored } = contextListenersRef.current
+        canvas.removeEventListener('webglcontextlost', onLost)
+        canvas.removeEventListener('webglcontextrestored', onRestored)
+        contextListenersRef.current = null
+      }
+    }
+  }, [])
 
   const recoveryStatus = useMemo(() => {
     if (showcaseMode) return {}
@@ -118,11 +229,30 @@ export default function MuscleHeatmap({ history = [], onSelectMuscle, showcaseMo
 
   return (
     <div className="floating-recovery-wrapper">
-      <div className="canvas-frameless-container">
+      <div className="canvas-frameless-container" style={{ position: 'relative' }}>
         <Canvas
-          camera={{ position: [0, 0, showcaseMode ? 2.35 : 2.1], fov: 45 }}
-          gl={{ alpha: true, antialias: true }}
+          dpr={[1, 1.5]}
+          camera={{ position: [0, 0, defaultZ], fov: 45 }}
+          gl={{ alpha: true, antialias: true, powerPreference: 'default' }}
           style={{ width: '100%', height: showcaseMode ? '720px' : '700px', background: 'transparent' }}
+          onCreated={({ gl }) => {
+            const canvas = gl.domElement
+            if (contextListenersRef.current) {
+              const prev = contextListenersRef.current
+              prev.canvas.removeEventListener('webglcontextlost', prev.onLost)
+              prev.canvas.removeEventListener('webglcontextrestored', prev.onRestored)
+            }
+            const onLost = (e) => {
+              e.preventDefault()
+              setContextLost(true)
+            }
+            const onRestored = () => {
+              setContextLost(false)
+            }
+            canvas.addEventListener('webglcontextlost', onLost, false)
+            canvas.addEventListener('webglcontextrestored', onRestored, false)
+            contextListenersRef.current = { canvas, onLost, onRestored }
+          }}
         >
           <ambientLight intensity={1.2} />
           <directionalLight position={[4, 6, 4]} intensity={2.2} />
@@ -141,14 +271,41 @@ export default function MuscleHeatmap({ history = [], onSelectMuscle, showcaseMo
           </Suspense>
 
           <OrbitControls
+            ref={controlsRef}
             target={[0, 0, 0]}
+            enableDamping
+            dampingFactor={0.08}
             enablePan={false}
             enableZoom={true}
             minDistance={1.4}
             maxDistance={3.5}
             autoRotate={false}
           />
+
+          <IdleOrbitReset
+            controlsRef={controlsRef}
+            defaultZ={defaultZ}
+            idleDelayMs={showcaseMode ? 2200 : 4500}
+            isPaused={Boolean(hoveredMuscle)}
+          />
         </Canvas>
+
+        {contextLost && (
+          <div
+            style={{
+              position: 'absolute',
+              inset: 0,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              pointerEvents: 'none',
+              fontSize: '13px',
+              opacity: 0.85,
+            }}
+          >
+            Restoring 3D graphics context...
+          </div>
+        )}
       </div>
 
       {!showcaseMode && (
